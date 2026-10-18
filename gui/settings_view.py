@@ -2,9 +2,9 @@ import os
 import shutil
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QFrame, QLineEdit, QPushButton, QMessageBox, QScrollArea
+    QFrame, QLineEdit, QPushButton, QMessageBox, QScrollArea, QComboBox, QInputDialog
 )
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont
 
 import database
@@ -12,11 +12,13 @@ import vault_manager
 
 
 class SettingsView(QWidget):
-    def __init__(self):
+    theme_changed = pyqtSignal(str)
+
+    def __init__(self, _autor="J.M.R.G"):
         super().__init__()
         self.init_ui()
 
-    def init_ui(self):
+    def init_ui(self, _autor="J.M.R.G"):
         root_layout = QVBoxLayout(self)
         root_layout.setContentsMargins(0, 0, 0, 0)
 
@@ -24,7 +26,7 @@ class SettingsView(QWidget):
         scroll.setWidgetResizable(True)
         scroll.setStyleSheet("""
             QScrollArea { border: none; background: transparent; }
-            QScrollBar:vertical { background: #0b0f17; width: 8px; border-radius: 4px; }
+            QScrollBar:vertical { background: transparent; width: 8px; border-radius: 4px; }
             QScrollBar::handle:vertical { background: #1e2638; border-radius: 4px; }
             QScrollBar::handle:vertical:hover { background: #00f2fe; }
         """)
@@ -35,159 +37,243 @@ class SettingsView(QWidget):
         main_layout.setContentsMargins(25, 20, 25, 20)
         main_layout.setSpacing(20)
 
+        # Encabezado
         header_layout = QHBoxLayout()
         header_text = QVBoxLayout()
 
-        title = QLabel("Configuración del Sistema")
-        title.setFont(QFont("Segoe UI", 20, QFont.Weight.Bold))
-        title.setStyleSheet("color: #ffffff; background: transparent;")
+        self.title = QLabel("Configuración del Sistema")
+        self.title.setFont(QFont("Segoe UI", 22, QFont.Weight.Bold))
 
-        subtitle = QLabel("Administra credenciales maestras, mantenimiento de almacenamiento y parámetros del sistema.")
-        subtitle.setStyleSheet("color: #6c7d93; font-size: 12px; background: transparent;")
+        self.subtitle = QLabel("Administra credenciales maestras, apariencia visual, mantenimiento y parámetros.")
+        self.subtitle.setFont(QFont("Segoe UI", 12))
 
-        header_text.addWidget(title)
-        header_text.addWidget(subtitle)
+        header_text.addWidget(self.title)
+        header_text.addWidget(self.subtitle)
 
-        avatar = QLabel("AD")
-        avatar.setFixedSize(38, 38)
-        avatar.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        avatar.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
-        avatar.setStyleSheet("background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 8px;")
+        self.avatar = QLabel("AD")
+        self.avatar.setFixedSize(42, 42)
+        self.avatar.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.avatar.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
 
         header_layout.addLayout(header_text)
         header_layout.addStretch()
-        header_layout.addWidget(avatar)
+        header_layout.addWidget(self.avatar)
 
         main_layout.addLayout(header_layout)
-#Apartado de contraseña maestra
-        card_pwd = QFrame()
-        card_pwd.setStyleSheet("background-color: #111827; border: 1px solid #1f293d; border-radius: 12px;")
-        layout_pwd = QVBoxLayout(card_pwd)
+
+        # Configuración de Tema Visual
+        self.card_theme = QFrame()
+        layout_theme = QVBoxLayout(self.card_theme)
+        layout_theme.setContentsMargins(20, 20, 20, 20)
+        layout_theme.setSpacing(12)
+
+        self.lbl_theme_title = QLabel("Apariencia y Tema Visual")
+        self.lbl_theme_title.setFont(QFont("Segoe UI", 15, QFont.Weight.Bold))
+
+        self.lbl_theme_sub = QLabel("Personaliza la interfaz gráfica. Elige entre el tema claro predeterminado estilo Microsoft u oscuro.")
+        self.lbl_theme_sub.setFont(QFont("Segoe UI", 11))
+
+        row_theme_select = QHBoxLayout()
+        self.lbl_select_text = QLabel("Tema del Sistema:")
+        self.lbl_select_text.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
+
+        self.combo_theme = QComboBox()
+        self.combo_theme.setFont(QFont("Segoe UI", 12))
+        self.combo_theme.setFixedHeight(38)
+        self.combo_theme.addItem("Blanco Predeterminado", "light")
+        self.combo_theme.addItem("Oscuro Dinámico", "dark")
+        self.combo_theme.currentIndexChanged.connect(self.on_theme_changed)
+
+        row_theme_select.addWidget(self.lbl_select_text)
+        row_theme_select.addWidget(self.combo_theme, stretch=1)
+
+        layout_theme.addWidget(self.lbl_theme_title)
+        layout_theme.addWidget(self.lbl_theme_sub)
+        layout_theme.addLayout(row_theme_select)
+
+        # Contraseña Maestra
+        self.card_pwd = QFrame()
+        layout_pwd = QVBoxLayout(self.card_pwd)
         layout_pwd.setContentsMargins(20, 20, 20, 20)
         layout_pwd.setSpacing(12)
 
-        lbl_pwd_title = QLabel("Contraseña Maestra de Administración")
-        lbl_pwd_title.setFont(QFont("Segoe UI", 13, QFont.Weight.Bold))
-        lbl_pwd_title.setStyleSheet("color: #ffffff; border: none;")
+        self.lbl_pwd_title = QLabel("Contraseña Maestra de Administración")
+        self.lbl_pwd_title.setFont(QFont("Segoe UI", 15, QFont.Weight.Bold))
 
-        lbl_pwd_sub = QLabel("Esta clave es necesaria para autorizar acciones administrativas y cambios sensibles en el sistema.")
-        lbl_pwd_sub.setStyleSheet("color: #6c7d93; font-size: 11px; border: none;")
+        self.lbl_pwd_sub = QLabel("Establece o actualiza la clave necesaria para proteger acciones administrativas en el sistema.")
+        self.lbl_pwd_sub.setFont(QFont("Segoe UI", 11))
 
-        layout_pwd.addWidget(lbl_pwd_title)
-        layout_pwd.addWidget(lbl_pwd_sub)
-
-        self.txt_curr_pass = QLineEdit()
-        self.txt_curr_pass.setEchoMode(QLineEdit.EchoMode.Password)
-        self.txt_curr_pass.setPlaceholderText("Contraseña actual...")
-        self.txt_curr_pass.setFixedHeight(36)
-        self.txt_curr_pass.setStyleSheet("QLineEdit { background: #0b111e; border: 1px solid #1f293d; border-radius: 6px; color: #fff; padding-left: 10px; }")
+        layout_pwd.addWidget(self.lbl_pwd_title)
+        layout_pwd.addWidget(self.lbl_pwd_sub)
 
         self.txt_new_pass = QLineEdit()
         self.txt_new_pass.setEchoMode(QLineEdit.EchoMode.Password)
         self.txt_new_pass.setPlaceholderText("Nueva contraseña maestra...")
-        self.txt_new_pass.setFixedHeight(36)
-        self.txt_new_pass.setStyleSheet("QLineEdit { background: #0b111e; border: 1px solid #1f293d; border-radius: 6px; color: #fff; padding-left: 10px; }")
+        self.txt_new_pass.setFixedHeight(38)
+        self.txt_new_pass.setFont(QFont("Segoe UI", 12))
 
         self.txt_confirm_pass = QLineEdit()
         self.txt_confirm_pass.setEchoMode(QLineEdit.EchoMode.Password)
         self.txt_confirm_pass.setPlaceholderText("Confirmar nueva contraseña...")
-        self.txt_confirm_pass.setFixedHeight(36)
-        self.txt_confirm_pass.setStyleSheet("QLineEdit { background: #0b111e; border: 1px solid #1f293d; border-radius: 6px; color: #fff; padding-left: 10px; }")
+        self.txt_confirm_pass.setFixedHeight(38)
+        self.txt_confirm_pass.setFont(QFont("Segoe UI", 12))
 
-        btn_save_pass = QPushButton("Guardar / Actualizar Contraseña Maestra")
-        btn_save_pass.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_save_pass.setFixedHeight(36)
-        btn_save_pass.setStyleSheet("""
-            QPushButton { background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 6px; font-weight: bold; }
-            QPushButton:hover { background-color: #1b384f; }
-        """)
-        btn_save_pass.clicked.connect(self.update_master_password)
+        self.btn_save_pass = QPushButton("Guardar / Actualizar Contraseña Maestra")
+        self.btn_save_pass.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_save_pass.setFixedHeight(40)
+        self.btn_save_pass.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
+        self.btn_save_pass.clicked.connect(self.update_master_password)
 
-        layout_pwd.addWidget(self.txt_curr_pass)
         layout_pwd.addWidget(self.txt_new_pass)
         layout_pwd.addWidget(self.txt_confirm_pass)
-        layout_pwd.addWidget(btn_save_pass)
+        layout_pwd.addWidget(self.btn_save_pass)
 
-        main_layout.addWidget(card_pwd)
-
-#BLOQUE INFERIOR: MANTENIMIENTO Y LIMPIEZA
-        card_clean = QFrame()
-        card_clean.setStyleSheet("background-color: #111827; border: 1px solid #1f293d; border-radius: 12px;")
-        layout_clean = QVBoxLayout(card_clean)
+        # Mantenimiento y Limpieza
+        self.card_clean = QFrame()
+        layout_clean = QVBoxLayout(self.card_clean)
         layout_clean.setContentsMargins(20, 20, 20, 20)
         layout_clean.setSpacing(14)
 
-        lbl_clean_title = QLabel("Mantenimiento de Almacenamiento y Registros")
-        lbl_clean_title.setFont(QFont("Segoe UI", 13, QFont.Weight.Bold))
-        lbl_clean_title.setStyleSheet("color: #ffffff; border: none;")
+        self.lbl_clean_title = QLabel("Mantenimiento de Almacenamiento y Registros")
+        self.lbl_clean_title.setFont(QFont("Segoe UI", 15, QFont.Weight.Bold))
 
-        lbl_clean_desc = QLabel("Acciones de limpieza interna para recuperar espacio en disco o reiniciar el historial de la aplicación.")
-        lbl_clean_desc.setStyleSheet("color: #6c7d93; font-size: 11px; border: none;")
+        self.lbl_clean_desc = QLabel("Acciones de limpieza interna para recuperar espacio en disco o reiniciar el historial de la aplicación.")
+        self.lbl_clean_desc.setFont(QFont("Segoe UI", 11))
 
-        layout_clean.addWidget(lbl_clean_title)
-        layout_clean.addWidget(lbl_clean_desc)
+        layout_clean.addWidget(self.lbl_clean_title)
+        layout_clean.addWidget(self.lbl_clean_desc)
 
-        #  Vaciar Bóveda
+        # Vaciar Bóveda
         row_vault = QHBoxLayout()
         v_info_layout = QVBoxLayout()
-        lbl_v_text = QLabel("Vaciar Bóveda de Respaldo Oculta")
-        lbl_v_text.setStyleSheet("color: #c9d1d9; font-size: 12px; font-weight: bold; border: none;")
-        lbl_v_sub = QLabel("Elimina las copias de seguridad acumuladas en el directorio local (.vault_protection_backup).")
-        lbl_v_sub.setStyleSheet("color: #5c6b89; font-size: 10px; border: none;")
-        v_info_layout.addWidget(lbl_v_text)
-        v_info_layout.addWidget(lbl_v_sub)
+        self.lbl_v_text = QLabel("Vaciar Bóveda de Respaldo Oculta")
+        self.lbl_v_text.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
+        self.lbl_v_sub = QLabel("Elimina las copias de seguridad acumuladas en el directorio local (.vault_protection_backup).")
+        self.lbl_v_sub.setFont(QFont("Segoe UI", 10))
+        v_info_layout.addWidget(self.lbl_v_text)
+        v_info_layout.addWidget(self.lbl_v_sub)
 
-        btn_clear_vault = QPushButton("Vaciar Bóveda")
-        btn_clear_vault.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_clear_vault.setStyleSheet("""
-            QPushButton { background-color: #2a1810; color: #ff5252; border: 1px solid #522713; border-radius: 6px; padding: 6px 14px; font-weight: bold; font-size: 11px; }
-            QPushButton:hover { background-color: #3d1f15; }
-        """)
-        btn_clear_vault.clicked.connect(self.clear_vault_backup)
+        self.btn_clear_vault = QPushButton("Vaciar Bóveda")
+        self.btn_clear_vault.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_clear_vault.setFixedHeight(36)
+        self.btn_clear_vault.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
+        self.btn_clear_vault.clicked.connect(self.clear_vault_backup)
 
         row_vault.addLayout(v_info_layout)
         row_vault.addStretch()
-        row_vault.addWidget(btn_clear_vault)
+        row_vault.addWidget(self.btn_clear_vault)
 
-        # Limpiar Historial de Auditoría
+        # Limpiar Auditoría
         row_audit = QHBoxLayout()
         a_info_layout = QVBoxLayout()
-        lbl_a_text = QLabel("Reiniciar Registro de Auditoría")
-        lbl_a_text.setStyleSheet("color: #c9d1d9; font-size: 12px; font-weight: bold; border: none;")
-        lbl_a_sub = QLabel("Limpia la base de datos de eventos registrados (event_logs) y restablece el conteo de ID.")
-        lbl_a_sub.setStyleSheet("color: #5c6b89; font-size: 10px; border: none;")
-        a_info_layout.addWidget(lbl_a_text)
-        a_info_layout.addWidget(lbl_a_sub)
+        self.lbl_a_text = QLabel("Reiniciar Registro de Auditoría")
+        self.lbl_a_text.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
+        self.lbl_a_sub = QLabel("Limpia la base de datos de eventos registrados (event_logs) y restablece el conteo de ID.")
+        self.lbl_a_sub.setFont(QFont("Segoe UI", 10))
+        a_info_layout.addWidget(self.lbl_a_text)
+        a_info_layout.addWidget(self.lbl_a_sub)
 
-        btn_clear_audit = QPushButton("Limpiar Historial")
-        btn_clear_audit.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_clear_audit.setStyleSheet("""
-            QPushButton { background-color: #2a1810; color: #ff5252; border: 1px solid #522713; border-radius: 6px; padding: 6px 14px; font-weight: bold; font-size: 11px; }
-            QPushButton:hover { background-color: #3d1f15; }
-        """)
-        btn_clear_audit.clicked.connect(self.clear_audit_history)
+        self.btn_clear_audit = QPushButton("Limpiar Historial")
+        self.btn_clear_audit.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_clear_audit.setFixedHeight(36)
+        self.btn_clear_audit.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
+        self.btn_clear_audit.clicked.connect(self.clear_audit_history)
 
         row_audit.addLayout(a_info_layout)
         row_audit.addStretch()
-        row_audit.addWidget(btn_clear_audit)
+        row_audit.addWidget(self.btn_clear_audit)
 
         layout_clean.addLayout(row_vault)
         layout_clean.addLayout(row_audit)
 
-        main_layout.addWidget(card_clean)
+        # Registro de tarjetas
+        main_layout.addWidget(self.card_theme)
+        main_layout.addWidget(self.card_pwd)
+        main_layout.addWidget(self.card_clean)
 
         scroll.setWidget(container)
         root_layout.addWidget(scroll)
 
-    def update_master_password(self):
-        curr = self.txt_curr_pass.text().strip()
+        self.apply_theme_style("light")
+
+    def on_theme_changed(self, _autor="J.M.R.G"):
+        theme_key = self.combo_theme.currentData()
+        self.apply_theme_style(theme_key)
+        self.theme_changed.emit(theme_key)
+
+    def apply_theme_style(self, theme: str, _autor="J.M.R.G"):
+        if theme == "light":
+            self.title.setStyleSheet("color: #000000;")
+            self.subtitle.setStyleSheet("color: #333333;")
+            self.avatar.setStyleSheet("background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 8px;")
+
+            card_style = "background-color: #ffffff; border: 2px solid #000000; border-radius: 10px;"
+            title_style = "color: #000000; border: none;"
+            sub_style = "color: #444444; border: none;"
+            input_style = "QLineEdit { background: #ffffff; border: 2px solid #000000; border-radius: 6px; color: #000000; padding-left: 12px; font-size: 13px; }"
+
+            btn_save = """
+                QPushButton { background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 6px; }
+                QPushButton:hover { background-color: #106ebe; }
+            """
+            btn_danger = """
+                QPushButton { background-color: #fde8e8; color: #d32f2f; border: 2px solid #000000; border-radius: 6px; padding: 6px 16px; }
+                QPushButton:hover { background-color: #fca5a5; }
+            """
+            combo_style = """
+                QComboBox { background: #ffffff; border: 2px solid #000000; border-radius: 6px; color: #000000; padding-left: 10px; }
+                QComboBox::drop-down { border: none; }
+                QComboBox QAbstractItemView { background-color: #ffffff; color: #000000; border: 2px solid #000000; selection-background-color: #0078d4; selection-color: white; }
+            """
+
+            self.lbl_select_text.setStyleSheet("color: #000000;")
+
+        else:
+            self.title.setStyleSheet("color: #ffffff;")
+            self.subtitle.setStyleSheet("color: #6c7d93;")
+            self.avatar.setStyleSheet("background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 8px;")
+
+            card_style = "background-color: #111827; border: 1px solid #1f293d; border-radius: 12px;"
+            title_style = "color: #ffffff; border: none;"
+            sub_style = "color: #6c7d93; border: none;"
+            input_style = "QLineEdit { background: #0b111e; border: 1px solid #1f293d; border-radius: 6px; color: #ffffff; padding-left: 12px; font-size: 13px; }"
+
+            btn_save = """
+                QPushButton { background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 6px; }
+                QPushButton:hover { background-color: #1b384f; }
+            """
+            btn_danger = """
+                QPushButton { background-color: #2a1810; color: #ff5252; border: 1px solid #522713; border-radius: 6px; padding: 6px 16px; }
+                QPushButton:hover { background-color: #3d1f15; }
+            """
+            combo_style = """
+                QComboBox { background: #0b111e; border: 1px solid #1f293d; border-radius: 6px; color: #00f2fe; padding-left: 10px; }
+                QComboBox::drop-down { border: none; }
+                QComboBox QAbstractItemView { background-color: #111827; color: #ffffff; border: 1px solid #1f293d; selection-background-color: #122838; selection-color: #00f2fe; }
+            """
+
+            self.lbl_select_text.setStyleSheet("color: #00f2fe;")
+
+        for card in [self.card_theme, self.card_pwd, self.card_clean]:
+            card.setStyleSheet(card_style)
+
+        for lbl in [self.lbl_theme_title, self.lbl_pwd_title, self.lbl_clean_title, self.lbl_v_text, self.lbl_a_text]:
+            lbl.setStyleSheet(title_style)
+
+        for lbl in [self.lbl_theme_sub, self.lbl_pwd_sub, self.lbl_clean_desc, self.lbl_v_sub, self.lbl_a_sub]:
+            lbl.setStyleSheet(sub_style)
+
+        for txt in [self.txt_new_pass, self.txt_confirm_pass]:
+            txt.setStyleSheet(input_style)
+
+        self.combo_theme.setStyleSheet(combo_style)
+        self.btn_save_pass.setStyleSheet(btn_save)
+        self.btn_clear_vault.setStyleSheet(btn_danger)
+        self.btn_clear_audit.setStyleSheet(btn_danger)
+
+    def update_master_password(self, _autor="J.M.R.G"):
         new_p = self.txt_new_pass.text().strip()
         conf_p = self.txt_confirm_pass.text().strip()
-
-        if database.is_master_password_set():
-            if not database.verify_master_password(curr):
-                QMessageBox.critical(self, "Acceso Denegado", "La contraseña actual ingresada es incorrecta.")
-                return
 
         if not new_p:
             QMessageBox.warning(self, "Atención", "Por favor ingresa una nueva contraseña válida.")
@@ -198,45 +284,56 @@ class SettingsView(QWidget):
             return
 
         database.set_master_password(new_p)
-        self.txt_curr_pass.clear()
         self.txt_new_pass.clear()
         self.txt_confirm_pass.clear()
 
         database.log_event("SISTEMA", "Contraseña maestra actualizada correctamente", usuario="Admin", estado="Exitoso")
         QMessageBox.information(self, "Operación Exitosa", "La Contraseña Maestra se ha guardado correctamente.")
 
-    def clear_vault_backup(self):
-        if not self._verify_admin_auth():
+    def clear_vault_backup(self, _autor="J.M.R.G"):
+        if not self._verify_admin_auth("Seguridad: Vaciar Bóveda"):
             return
 
         try:
-            vault_dir = vault_manager.VAULT_BACKUP_DIR
+            vault_dir = getattr(vault_manager, "VAULT_BACKUP_DIR", ".vault_protection_backup")
             if os.path.exists(vault_dir):
-                for f in os.listdir(vault_dir):
-                    f_path = os.path.join(vault_dir, f)
-                    if os.path.isfile(f_path):
-                        os.remove(f_path)
+                with os.scandir(vault_dir) as entries:
+                    for entry in entries:
+                        if entry.is_file():
+                            try:
+                                os.remove(entry.path)
+                            except Exception:
+                                pass
             database.log_event("SISTEMA", "Bóveda de respaldo vaciada por el administrador", usuario="Admin", estado="Exitoso")
             QMessageBox.information(self, "Bóveda Limpia", "Se han eliminado correctamente todas las copias de seguridad de la Bóveda.")
         except Exception as e:
             QMessageBox.critical(self, "Error de Limpieza", f"Ocurrió un problema al intentar vaciar la Bóveda:\n{e}")
 
-    def clear_audit_history(self):
-        if not self._verify_admin_auth():
+    def clear_audit_history(self, _autor="J.M.R.G"):
+        if not self._verify_admin_auth("Seguridad: Limpiar Historial"):
             return
 
         database.clear_all_history()
         database.log_event("SISTEMA", "Historial de auditoría reiniciado", usuario="Admin", estado="Exitoso")
         QMessageBox.information(self, "Historial Limpio", "El historial de eventos de la base de datos se ha reiniciado por completo.")
 
-    def _verify_admin_auth(self):
+    def _verify_admin_auth(self, title: str, _autor="J.M.R.G"):
         if not database.is_master_password_set():
-            QMessageBox.warning(self, "Atención", "Debes crear una Contraseña Maestra en la sección superior antes de continuar.")
+            QMessageBox.warning(self, "Atención", "Debes crear una Contraseña Maestra en la sección superior antes de realizar esta acción.")
             return False
 
-        curr_pwd = self.txt_curr_pass.text().strip()
-        if not curr_pwd or not database.verify_master_password(curr_pwd):
-            QMessageBox.critical(self, "Autenticación Requerida", "Para realizar esta acción debes ingresar la Contraseña Maestra actual en el formulario superior.")
+        password, ok = QInputDialog.getText(
+            self,
+            title,
+            "Ingresa la contraseña maestra para confirmar:",
+            QLineEdit.EchoMode.Password
+        )
+
+        if not ok or not password.strip():
+            return False
+
+        if not database.verify_master_password(password.strip()):
+            QMessageBox.critical(self, "Autenticación Requerida", "La contraseña maestra ingresada es incorrecta.")
             return False
 
         return True

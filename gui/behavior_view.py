@@ -8,7 +8,7 @@ from PyQt6.QtWidgets import (
     QScrollArea, QSizePolicy
 )
 from PyQt6.QtCore import Qt, QTimer, QThread, pyqtSignal
-from PyQt6.QtGui import QFont
+from PyQt6.QtGui import QFont, QColor
 
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
@@ -17,18 +17,15 @@ import database
 import vault_manager
 
 
-# MANEJADOR DE EVENTOS CON WATCHDOG
-
 class AdvancedFileHandler(FileSystemEventHandler):
-    def __init__(self, callback_event):
+    def __init__(self, callback_event, _autor="J.M.R.G"):
         super().__init__()
         self.callback_event = callback_event
 
-    def process_event(self, event, event_type):
+    def process_event(self, event, event_type, _autor="J.M.R.G"):
         if event.is_directory:
             return
 
-        # Obtener información del proceso que ejecuta la acción
         process_name = "Desconocido"
         pid = "-"
         try:
@@ -55,30 +52,28 @@ class AdvancedFileHandler(FileSystemEventHandler):
             "timestamp": time.time()
         })
 
-    def on_created(self, event):
+    def on_created(self, event, _autor="J.M.R.G"):
         self.process_event(event, "Creación de archivos")
 
-    def on_modified(self, event):
+    def on_modified(self, event, _autor="J.M.R.G"):
         self.process_event(event, "Modificación de archivos")
 
-    def on_deleted(self, event):
+    def on_deleted(self, event, _autor="J.M.R.G"):
         self.process_event(event, "Eliminación de archivos")
 
-    def on_moved(self, event):
+    def on_moved(self, event, _autor="J.M.R.G"):
         self.process_event(event, "Renombrado de archivos")
 
-
-# HILO DE MONITOREO RECURSIVO
 
 class WatchdogThread(QThread):
     event_detected = pyqtSignal(dict)
 
-    def __init__(self, active_paths):
+    def __init__(self, active_paths, _autor="J.M.R.G"):
         super().__init__()
         self.active_paths = active_paths
         self.observer = None
 
-    def run(self):
+    def run(self, _autor="J.M.R.G"):
         self.observer = Observer()
         handler = AdvancedFileHandler(self.handle_event)
 
@@ -89,165 +84,115 @@ class WatchdogThread(QThread):
         self.observer.start()
         self.observer.join()
 
-    def handle_event(self, data):
+    def handle_event(self, data, _autor="J.M.R.G"):
         self.event_detected.emit(data)
 
-    def stop(self):
+    def stop(self, _autor="J.M.R.G"):
         if self.observer and self.observer.is_alive():
             self.observer.stop()
             self.observer.join()
         self.quit()
 
 
-# VISTA PRINCIPAL DE DETECCIÓN DE COMPORTAMIENTO
-
 class BehaviorView(QWidget):
-    def __init__(self):
+    def __init__(self, _autor="J.M.R.G"):
         super().__init__()
         self.monitored_folders = []
         self.modification_timestamps = []
         self.watchdog_thread = None
+        self.current_theme = "light"
 
         self.init_ui()
         self.load_folders_from_db()
-
 
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh_real_data)
         self.timer.start(1500)
 
-    def init_ui(self):
+    def init_ui(self, _autor="J.M.R.G"):
         root_layout = QVBoxLayout(self)
         root_layout.setContentsMargins(0, 0, 0, 0)
         root_layout.setSpacing(0)
 
-        scroll_area = QScrollArea()
-        scroll_area.setWidgetResizable(True)
-        scroll_area.setStyleSheet("""
-            QScrollArea {
-                background: transparent;
-                border: none;
-            }
-            QScrollBar:vertical {
-                background: #0b111e;
-                width: 8px;
-                border-radius: 4px;
-            }
-            QScrollBar::handle:vertical {
-                background: #1f293d;
-                border-radius: 4px;
-            }
-            QScrollBar::handle:vertical:hover {
-                background: #00f2fe;
-            }
-        """)
+        self.scroll_area = QScrollArea(self)
+        self.scroll_area.setWidgetResizable(True)
 
-        container_widget = QWidget()
-        container_widget.setStyleSheet("background: transparent;")
-        main_layout = QVBoxLayout(container_widget)
-        main_layout.setContentsMargins(25, 20, 25, 20)
-        main_layout.setSpacing(20)
+        self.container_widget = QWidget()
+        self.main_layout = QVBoxLayout(self.container_widget)
+        self.main_layout.setContentsMargins(20, 15, 20, 15)
+        self.main_layout.setSpacing(16)
 
-        # 1. ENCABEZADO SUPERIOR
-        header_layout = QHBoxLayout()
-
+        # Encabezado
+        self.header_layout = QHBoxLayout()
         header_text = QVBoxLayout()
-        title = QLabel("Detección de Comportamiento")
-        title.setFont(QFont("Segoe UI", 20, QFont.Weight.Bold))
-        title.setWordWrap(True)
-        title.setStyleSheet("color: #ffffff; background: transparent; border: none;")
 
-        subtitle = QLabel("Supervisa actividades inusuales y administra las reglas de detección.")
-        subtitle.setWordWrap(True)
-        subtitle.setStyleSheet("color: #6c7d93; font-size: 12px; background: transparent; border: none;")
+        self.title = QLabel("Detección de Comportamiento")
+        self.title.setFont(QFont("Segoe UI", 20, QFont.Weight.Bold))
+        self.title.setWordWrap(True)
 
-        header_text.addWidget(title)
-        header_text.addWidget(subtitle)
+        self.subtitle = QLabel("Supervisa actividades inusuales y administra las reglas de detección.")
+        self.subtitle.setFont(QFont("Segoe UI", 11))
+        self.subtitle.setWordWrap(True)
 
-        avatar = QLabel("AD")
-        avatar.setFixedSize(38, 38)
-        avatar.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        avatar.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
-        avatar.setStyleSheet("""
-            QLabel {
-                background-color: #122838;
-                color: #00f2fe;
-                border: 1px solid #1a3a52;
-                border-radius: 8px;
-            }
-        """)
+        header_text.addWidget(self.title)
+        header_text.addWidget(self.subtitle)
 
-        header_layout.addLayout(header_text, stretch=1)
-        header_layout.addSpacing(15)
-        header_layout.addWidget(avatar)
+        self.avatar = QLabel("AD")
+        self.avatar.setFixedSize(38, 38)
+        self.avatar.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.avatar.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
 
-        main_layout.addLayout(header_layout)
+        self.header_layout.addLayout(header_text, stretch=1)
+        self.header_layout.addSpacing(15)
+        self.header_layout.addWidget(self.avatar)
 
-        # 2. SECCIÓN SUPERIOR: CARPETAS + PANEL UMBRALES
-        top_body_layout = QHBoxLayout()
-        top_body_layout.setSpacing(20)
+        self.main_layout.addLayout(self.header_layout)
 
-        folders_box = QVBoxLayout()
+        # Sección Superior Adaptable
+        self.top_body_layout = QHBoxLayout()
+        self.top_body_layout.setSpacing(16)
+
+        self.folders_box = QVBoxLayout()
         folders_header = QHBoxLayout()
-        f_title = QLabel("Carpetas Monitoreadas")
-        f_title.setFont(QFont("Segoe UI", 13, QFont.Weight.Bold))
-        f_title.setStyleSheet("color: #ffffff; background: transparent; border: none;")
 
-        btn_add_folder = QPushButton("+ Agregar Carpeta")
-        btn_add_folder.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_add_folder.setStyleSheet("""
-            QPushButton {
-                background-color: #122838;
-                color: #00f2fe;
-                border: 1px solid #1a3a52;
-                border-radius: 6px;
-                padding: 6px 14px;
-                font-size: 11px;
-                font-weight: bold;
-            }
-            QPushButton:hover { background-color: #1b384f; }
-        """)
-        btn_add_folder.clicked.connect(self.add_folder)
+        self.f_title = QLabel("Carpetas Monitoreadas")
+        self.f_title.setFont(QFont("Segoe UI", 13, QFont.Weight.Bold))
 
-        folders_header.addWidget(f_title)
+        self.btn_add_folder = QPushButton("+ Agregar Carpeta")
+        self.btn_add_folder.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_add_folder.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
+        self.btn_add_folder.clicked.connect(self.add_folder)
+
+        folders_header.addWidget(self.f_title)
         folders_header.addStretch()
-        folders_header.addWidget(btn_add_folder)
+        folders_header.addWidget(self.btn_add_folder)
 
-        folders_box.addLayout(folders_header)
+        self.folders_box.addLayout(folders_header)
 
         self.folders_container = QVBoxLayout()
         self.folders_container.setSpacing(8)
-        folders_box.addLayout(self.folders_container)
-        folders_box.addStretch()
+        self.folders_box.addLayout(self.folders_container)
+        self.folders_box.addStretch()
 
-        top_body_layout.addLayout(folders_box, stretch=3)
+        self.top_body_layout.addLayout(self.folders_box, stretch=3)
 
-        # PANEL DE UMBRALES DE ALERTA
-        threshold_card = QFrame()
-        threshold_card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-        threshold_card.setStyleSheet("""
-            QFrame {
-                background-color: #111827;
-                border: 1px solid #1f293d;
-                border-radius: 12px;
-                padding: 15px;
-            }
-        """)
-        t_layout = QVBoxLayout(threshold_card)
-        t_layout.setSpacing(10)
+        # Panel de umbrales
+        self.threshold_card = QFrame()
+        self.threshold_card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        t_layout = QVBoxLayout(self.threshold_card)
+        t_layout.setSpacing(8)
 
-        t_title = QLabel("Umbrales de Alerta")
-        t_title.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
-        t_title.setStyleSheet("color: #ffffff; background: transparent; border: none;")
-        t_layout.addWidget(t_title)
+        self.t_title = QLabel("Umbrales de Alerta")
+        self.t_title.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
+        t_layout.addWidget(self.t_title)
 
         mod_row = QHBoxLayout()
-        lbl_mod_t = QLabel("Modificaciones / min")
-        lbl_mod_t.setStyleSheet("color: #8fa0c0; font-size: 11px; background: transparent; border: none;")
+        self.lbl_mod_t = QLabel("Modificaciones / min")
+        self.lbl_mod_t.setFont(QFont("Segoe UI", 10))
         self.lbl_slider_val = QLabel("30")
-        self.lbl_slider_val.setStyleSheet(
-            "color: #00f2fe; font-size: 11px; font-weight: bold; background: transparent; border: none;")
-        mod_row.addWidget(lbl_mod_t)
+        self.lbl_slider_val.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
+
+        mod_row.addWidget(self.lbl_mod_t)
         mod_row.addStretch()
         mod_row.addWidget(self.lbl_slider_val)
         t_layout.addLayout(mod_row)
@@ -256,46 +201,26 @@ class BehaviorView(QWidget):
         self.slider.setMinimum(5)
         self.slider.setMaximum(100)
         self.slider.setValue(30)
-        self.slider.setStyleSheet("""
-            QSlider::groove:horizontal {
-                height: 4px;
-                background: #1f293d;
-                border-radius: 2px;
-            }
-            QSlider::sub-page:horizontal {
-                background: #00f2fe;
-                border-radius: 2px;
-            }
-            QSlider::handle:horizontal {
-                background: #00f2fe;
-                width: 14px;
-                height: 14px;
-                margin: -5px 0;
-                border-radius: 7px;
-            }
-        """)
         self.slider.valueChanged.connect(lambda v: self.lbl_slider_val.setText(str(v)))
         t_layout.addWidget(self.slider)
 
         slider_limits = QHBoxLayout()
-        lbl_min = QLabel("5")
-        lbl_max = QLabel("100")
-        lbl_min.setStyleSheet("color: #5c6b89; font-size: 9px; background: transparent;")
-        lbl_max.setStyleSheet("color: #5c6b89; font-size: 9px; background: transparent;")
-        slider_limits.addWidget(lbl_min)
+        self.lbl_min = QLabel("5")
+        self.lbl_max = QLabel("100")
+        slider_limits.addWidget(self.lbl_min)
         slider_limits.addStretch()
-        slider_limits.addWidget(lbl_max)
+        slider_limits.addWidget(self.lbl_max)
         t_layout.addLayout(slider_limits)
 
         block_row = QHBoxLayout()
         block_text = QVBoxLayout()
-        lbl_b_title = QLabel("Bloqueo automático")
-        lbl_b_title.setStyleSheet(
-            "color: #ffffff; font-size: 11px; font-weight: bold; background: transparent; border: none;")
-        lbl_b_sub = QLabel("Bloquear bóveda al superar umbral")
-        lbl_b_sub.setStyleSheet("color: #5c6b89; font-size: 9px; background: transparent; border: none;")
-        block_text.addWidget(lbl_b_title)
-        block_text.addWidget(lbl_b_sub)
+        self.lbl_b_title = QLabel("Bloqueo automático")
+        self.lbl_b_title.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
+        self.lbl_b_sub = QLabel("Bloquear bóveda al superar umbral")
+        self.lbl_b_sub.setFont(QFont("Segoe UI", 9))
+
+        block_text.addWidget(self.lbl_b_title)
+        block_text.addWidget(self.lbl_b_sub)
 
         self.chk_auto_block = QCheckBox()
         self.chk_auto_block.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -305,11 +230,11 @@ class BehaviorView(QWidget):
         block_row.addWidget(self.chk_auto_block)
         t_layout.addLayout(block_row)
 
-        lbl_ev_title = QLabel("EVENTOS MONITOREADOS")
-        lbl_ev_title.setStyleSheet(
-            "color: #5c6b89; font-size: 10px; font-weight: bold; background: transparent; margin-top: 4px;")
-        t_layout.addWidget(lbl_ev_title)
+        self.lbl_ev_title = QLabel("EVENTOS MONITOREADOS")
+        self.lbl_ev_title.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
+        t_layout.addWidget(self.lbl_ev_title)
 
+        self.events_labels = []
         events_list = [
             "Creación de archivos",
             "Modificación de archivos",
@@ -317,47 +242,38 @@ class BehaviorView(QWidget):
             "Renombrado de archivos"
         ]
         for ev in events_list:
-            lbl_item = QLabel(f"✔  {ev}")
-            lbl_item.setStyleSheet("color: #00e6a8; font-size: 11px; background: transparent; border: none;")
+            lbl_item = QLabel(f"• {ev}")
+            lbl_item.setFont(QFont("Segoe UI", 10))
             t_layout.addWidget(lbl_item)
+            self.events_labels.append(lbl_item)
 
-        top_body_layout.addWidget(threshold_card, stretch=2)
+        self.top_body_layout.addWidget(self.threshold_card, stretch=2)
+        self.main_layout.addLayout(self.top_body_layout)
 
-        main_layout.addLayout(top_body_layout)
-
-        # SECCIÓN INFERIOR: ACTIVIDAD SOSPECHOSA DETECTADA
+        # Sección de tabla
         act_header = QHBoxLayout()
-        act_title = QLabel("Actividad Sospechosa Detectada")
-        act_title.setFont(QFont("Segoe UI", 13, QFont.Weight.Bold))
-        act_title.setStyleSheet("color: #ffffff; background: transparent; border: none;")
+        self.act_title = QLabel("Actividad Sospechosa Detectada")
+        self.act_title.setFont(QFont("Segoe UI", 13, QFont.Weight.Bold))
 
         self.lbl_alerts_count = QLabel("hoy _ 0 Alertas")
-        self.lbl_alerts_count.setStyleSheet("color: #6c7d93; font-size: 11px; background: transparent; border: none;")
+        self.lbl_alerts_count.setFont(QFont("Segoe UI", 10))
 
-        act_header.addWidget(act_title)
+        act_header.addWidget(self.act_title)
         act_header.addStretch()
         act_header.addWidget(self.lbl_alerts_count)
 
-        main_layout.addLayout(act_header)
+        self.main_layout.addLayout(act_header)
 
-        table_card = QFrame()
-        table_card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        table_card.setMinimumHeight(240)
-        table_card.setStyleSheet("""
-            QFrame {
-                background-color: #111827;
-                border: 1px solid #1f293d;
-                border-radius: 12px;
-            }
-        """)
-        table_card_layout = QVBoxLayout(table_card)
-        table_card_layout.setContentsMargins(12, 10, 12, 10)
+        self.table_card = QFrame()
+        self.table_card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        table_card_layout = QVBoxLayout(self.table_card)
+        table_card_layout.setContentsMargins(10, 10, 10, 10)
 
         self.table = QTableWidget(0, 5)
         self.table.setHorizontalHeaderLabels(["HORA / ARCHIVO", "TIPO DE MONITOREO", "NIVEL", "DETALLE", "ACCIÓN"])
 
         header = self.table.horizontalHeader()
-        header.setFixedHeight(32)
+        header.setFixedHeight(34)
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Interactive)
         header.setSectionResizeMode(2, QHeaderView.ResizeMode.Interactive)
@@ -368,39 +284,277 @@ class BehaviorView(QWidget):
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setShowGrid(False)
 
-        self.table.setStyleSheet("""
-            QTableWidget {
-                background-color: transparent;
-                border: none;
-                color: #c9d1d9;
-                font-size: 12px;
-            }
-            QHeaderView::section {
-                background-color: #111827;
-                color: #5c6b89;
-                font-size: 11px;
-                font-weight: bold;
-                border: none;
-                border-bottom: 1px solid #1f293d;
-                padding-left: 4px;
-            }
-            QTableWidget::item {
-                border-bottom: 1px solid #182232;
-                padding: 6px 4px;
-            }
-        """)
-
         table_card_layout.addWidget(self.table)
-        main_layout.addWidget(table_card, stretch=1)
+        self.main_layout.addWidget(self.table_card, stretch=1)
 
-        scroll_area.setWidget(container_widget)
-        root_layout.addWidget(scroll_area)
+        self.scroll_area.setWidget(self.container_widget)
+        root_layout.addWidget(self.scroll_area)
 
+        self.apply_theme_style("light")
         self.refresh_real_data()
 
-    # GESTIÓN DE CARPETAS CON PERSISTENCIA EN BD
-    def load_folders_from_db(self):
-        """Carga las carpetas monitoreadas almacenadas en la base de datos."""
+    def show_themed_message(self, icon, title, text, buttons=QMessageBox.StandardButton.Ok, _autor="J.M.R.G"):
+        msg = QMessageBox(self)
+        msg.setIcon(icon)
+        msg.setWindowTitle(title)
+        msg.setText(text)
+        msg.setStandardButtons(buttons)
+
+        if self.current_theme == "light":
+            msg.setStyleSheet("""
+                QMessageBox {
+                    background-color: #ffffff;
+                    color: #000000;
+                    border: 2px solid #000000;
+                }
+                QLabel {
+                    color: #000000;
+                    font-size: 11px;
+                }
+                QPushButton {
+                    background-color: #0078d4;
+                    color: #ffffff;
+                    border: 2px solid #000000;
+                    border-radius: 4px;
+                    padding: 6px 16px;
+                    font-weight: bold;
+                }
+                QPushButton:hover {
+                    background-color: #106ebe;
+                }
+            """)
+        else:
+            msg.setStyleSheet("""
+                QMessageBox {
+                    background-color: #111827;
+                    color: #ffffff;
+                    border: 1px solid #1f293d;
+                }
+                QLabel {
+                    color: #ffffff;
+                    font-size: 11px;
+                }
+                QPushButton {
+                    background-color: #122838;
+                    color: #00f2fe;
+                    border: 1px solid #1a3a52;
+                    border-radius: 4px;
+                    padding: 6px 16px;
+                    font-weight: bold;
+                }
+                QPushButton:hover {
+                    background-color: #1b384f;
+                }
+            """)
+        return msg.exec()
+
+    def show_themed_question(self, title, text, _autor="J.M.R.G"):
+        msg = QMessageBox(self)
+        msg.setIcon(QMessageBox.Icon.Question)
+        msg.setWindowTitle(title)
+        msg.setText(text)
+        msg.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+
+        if self.current_theme == "light":
+            msg.setStyleSheet("""
+                QMessageBox {
+                    background-color: #ffffff;
+                    color: #000000;
+                    border: 2px solid #000000;
+                }
+                QLabel {
+                    color: #000000;
+                    font-size: 11px;
+                }
+                QPushButton {
+                    background-color: #0078d4;
+                    color: #ffffff;
+                    border: 2px solid #000000;
+                    border-radius: 4px;
+                    padding: 6px 16px;
+                    font-weight: bold;
+                }
+                QPushButton:hover {
+                    background-color: #106ebe;
+                }
+            """)
+        else:
+            msg.setStyleSheet("""
+                QMessageBox {
+                    background-color: #111827;
+                    color: #ffffff;
+                    border: 1px solid #1f293d;
+                }
+                QLabel {
+                    color: #ffffff;
+                    font-size: 11px;
+                }
+                QPushButton {
+                    background-color: #122838;
+                    color: #00f2fe;
+                    border: 1px solid #1a3a52;
+                    border-radius: 4px;
+                    padding: 6px 16px;
+                    font-weight: bold;
+                }
+                QPushButton:hover {
+                    background-color: #1b384f;
+                }
+            """)
+        return msg.exec()
+
+    def resizeEvent(self, event, _autor="J.M.R.G"):
+        super().resizeEvent(event)
+        w = event.size().width()
+
+        if w < 750:
+            self.title.setFont(QFont("Segoe UI", 15, QFont.Weight.Bold))
+            self.subtitle.setFont(QFont("Segoe UI", 9))
+            self.table.setFont(QFont("Segoe UI", 9))
+            self.top_body_layout.setDirection(QHBoxLayout.Direction.TopToBottom)
+        else:
+            self.title.setFont(QFont("Segoe UI", 20, QFont.Weight.Bold))
+            self.subtitle.setFont(QFont("Segoe UI", 11))
+            self.table.setFont(QFont("Segoe UI", 11))
+            self.top_body_layout.setDirection(QHBoxLayout.Direction.LeftToRight)
+
+    def set_theme(self, theme_key, _autor="J.M.R.G"):
+        self.current_theme = theme_key
+        self.apply_theme_style(theme_key)
+        self.render_folders()
+        self.refresh_real_data()
+
+    def apply_theme_style(self, theme, _autor="J.M.R.G"):
+        if theme == "light":
+            self.setStyleSheet("background-color: #f3f4f6;")
+            self.container_widget.setStyleSheet("background-color: transparent;")
+
+            self.scroll_area.setStyleSheet("""
+                QScrollArea { background-color: transparent; border: none; }
+                QScrollBar:vertical { background: transparent; width: 8px; border-radius: 4px; }
+                QScrollBar::handle:vertical { background: #000000; border-radius: 4px; }
+            """)
+            self.title.setStyleSheet("color: #000000; background: transparent; border: none;")
+            self.subtitle.setStyleSheet("color: #333333; background: transparent; border: none;")
+            self.f_title.setStyleSheet("color: #000000; background: transparent; border: none;")
+            self.act_title.setStyleSheet("color: #000000; background: transparent; border: none;")
+            self.lbl_alerts_count.setStyleSheet("color: #4b5563; background: transparent; border: none;")
+
+            self.btn_add_folder.setStyleSheet("""
+                QPushButton { background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 6px; padding: 4px 12px; }
+                QPushButton:hover { background-color: #106ebe; }
+            """)
+            self.avatar.setStyleSheet("background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 8px;")
+
+            card_style = "background-color: #ffffff; border: 2px solid #000000; border-radius: 8px;"
+            self.threshold_card.setStyleSheet(f"QFrame {{ {card_style} padding: 12px; }}")
+            self.table_card.setStyleSheet(card_style)
+
+            self.t_title.setStyleSheet("color: #000000; background: transparent; border: none;")
+            self.lbl_mod_t.setStyleSheet("color: #333333; background: transparent; border: none;")
+            self.lbl_slider_val.setStyleSheet("color: #0078d4; background: transparent; border: none;")
+            self.lbl_min.setStyleSheet("color: #6b7280; background: transparent; border: none;")
+            self.lbl_max.setStyleSheet("color: #6b7280; background: transparent; border: none;")
+            self.lbl_b_title.setStyleSheet("color: #000000; background: transparent; border: none;")
+            self.lbl_b_sub.setStyleSheet("color: #4b5563; background: transparent; border: none;")
+            self.lbl_ev_title.setStyleSheet("color: #000000; background: transparent; margin-top: 4px; border: none;")
+
+            for ev_lbl in self.events_labels:
+                ev_lbl.setStyleSheet("color: #059669; background: transparent; border: none;")
+
+            self.slider.setStyleSheet("""
+                QSlider::groove:horizontal { height: 4px; background: #e5e7eb; border-radius: 2px; }
+                QSlider::sub-page:horizontal { background: #0078d4; border-radius: 2px; }
+                QSlider::handle:horizontal { background: #0078d4; width: 14px; height: 14px; margin: -5px 0; border-radius: 7px; }
+            """)
+
+            self.chk_auto_block.setStyleSheet("""
+                QCheckBox::indicator {
+                    width: 18px;
+                    height: 18px;
+                    border: 2px solid #000000;
+                    border-radius: 4px;
+                    background-color: #ffffff;
+                }
+                QCheckBox::indicator:checked {
+                    background-color: #0078d4;
+                    border: 2px solid #000000;
+                    image: url(none);
+                }
+            """)
+
+            self.table.setStyleSheet("""
+                QTableWidget { background-color: transparent; border: none; color: #000000; }
+                QHeaderView::section { background-color: #ffffff; color: #000000; font-weight: bold; border: none; border-bottom: 2px solid #000000; padding-left: 4px; }
+                QTableWidget::item { border-bottom: 1px solid #e5e7eb; padding: 6px 4px; }
+            """)
+
+        else:
+            self.setStyleSheet("background-color: #0b0f17;")
+            self.container_widget.setStyleSheet("background-color: #0b0f17;")
+
+            self.scroll_area.setStyleSheet("""
+                QScrollArea { background-color: #0b0f17; border: none; }
+                QScrollBar:vertical { background: #0b111e; width: 8px; border-radius: 4px; }
+                QScrollBar::handle:vertical { background: #1f293d; border-radius: 4px; }
+                QScrollBar::handle:vertical:hover { background: #00f2fe; }
+            """)
+            self.title.setStyleSheet("color: #ffffff; background: transparent; border: none;")
+            self.subtitle.setStyleSheet("color: #6c7d93; background: transparent; border: none;")
+            self.f_title.setStyleSheet("color: #ffffff; background: transparent; border: none;")
+            self.act_title.setStyleSheet("color: #ffffff; background: transparent; border: none;")
+            self.lbl_alerts_count.setStyleSheet("color: #6c7d93; background: transparent; border: none;")
+
+            self.btn_add_folder.setStyleSheet("""
+                QPushButton { background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 6px; padding: 4px 12px; }
+                QPushButton:hover { background-color: #1b384f; }
+            """)
+            self.avatar.setStyleSheet("background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 8px;")
+
+            card_style = "background-color: #111827; border: 1px solid #1f293d; border-radius: 8px;"
+            self.threshold_card.setStyleSheet(f"QFrame {{ {card_style} padding: 12px; }}")
+            self.table_card.setStyleSheet(card_style)
+
+            self.t_title.setStyleSheet("color: #ffffff; background: transparent; border: none;")
+            self.lbl_mod_t.setStyleSheet("color: #8fa0c0; background: transparent; border: none;")
+            self.lbl_slider_val.setStyleSheet("color: #00f2fe; background: transparent; border: none;")
+            self.lbl_min.setStyleSheet("color: #5c6b89; background: transparent; border: none;")
+            self.lbl_max.setStyleSheet("color: #5c6b89; background: transparent; border: none;")
+            self.lbl_b_title.setStyleSheet("color: #ffffff; background: transparent; border: none;")
+            self.lbl_b_sub.setStyleSheet("color: #5c6b89; background: transparent; border: none;")
+            self.lbl_ev_title.setStyleSheet("color: #5c6b89; background: transparent; margin-top: 4px; border: none;")
+
+            for ev_lbl in self.events_labels:
+                ev_lbl.setStyleSheet("color: #00e6a8; background: transparent; border: none;")
+
+            self.slider.setStyleSheet("""
+                QSlider::groove:horizontal { height: 4px; background: #1f293d; border-radius: 2px; }
+                QSlider::sub-page:horizontal { background: #00f2fe; border-radius: 2px; }
+                QSlider::handle:horizontal { background: #00f2fe; width: 14px; height: 14px; margin: -5px 0; border-radius: 7px; }
+            """)
+
+            self.chk_auto_block.setStyleSheet("""
+                QCheckBox::indicator {
+                    width: 18px;
+                    height: 18px;
+                    border: 1px solid #1f293d;
+                    border-radius: 4px;
+                    background-color: #0b111e;
+                }
+                QCheckBox::indicator:checked {
+                    background-color: #00f2fe;
+                    border: 1px solid #00f2fe;
+                    image: url(none);
+                }
+            """)
+
+            self.table.setStyleSheet("""
+                QTableWidget { background-color: transparent; border: none; color: #c9d1d9; }
+                QHeaderView::section { background-color: #111827; color: #5c6b89; font-weight: bold; border: none; border-bottom: 1px solid #1f293d; padding-left: 4px; }
+                QTableWidget::item { border-bottom: 1px solid #182232; padding: 6px 4px; }
+            """)
+
+    def load_folders_from_db(self, _autor="J.M.R.G"):
         saved_paths = database.get_monitored_folders()
         self.monitored_folders = []
         for path in saved_paths:
@@ -409,71 +563,71 @@ class BehaviorView(QWidget):
         self.render_folders()
         self.update_watcher_paths()
 
-    def add_folder(self):
-        """Agrega una nueva carpeta a monitorear y la guarda en la BD."""
+    def add_folder(self, _autor="J.M.R.G"):
         folder = QFileDialog.getExistingDirectory(self, "Seleccionar Carpeta para Monitorear")
         if folder:
             success = database.add_monitored_folder(folder)
             if success:
                 self.load_folders_from_db()
             else:
-                QMessageBox.information(self, "Atención", "La carpeta ya está registrada en la lista.")
+                self.show_themed_message(QMessageBox.Icon.Information, "Atención", "La carpeta ya está registrada en la lista.")
 
-    def remove_folder(self, folder_path):
-        """Elimina la carpeta seleccionada de la lista y la BD."""
-        reply = QMessageBox.question(
-            self,
+    def remove_folder(self, folder_path, _autor="J.M.R.G"):
+        reply = self.show_themed_question(
             "Remover Monitoreo",
-            f"¿Deseas remover de la lista la carpeta:\n<b>{folder_path}</b>?",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+            f"¿Deseas remover de la lista la carpeta:\n<b>{folder_path}</b>?"
         )
         if reply == QMessageBox.StandardButton.Yes:
             database.remove_monitored_folder(folder_path)
             self.load_folders_from_db()
 
-    def render_folders(self):
-        """Renderiza los elementos visuales de la lista de carpetas."""
+    def render_folders(self, _autor="J.M.R.G"):
         while self.folders_container.count():
             item = self.folders_container.takeAt(0)
             if item.widget():
                 item.widget().deleteLater()
 
+        is_light = (self.current_theme == "light")
+
         if not self.monitored_folders:
             empty_lbl = QLabel("No hay carpetas en monitoreo. Haz clic en '+ Agregar Carpeta'.")
-            empty_lbl.setStyleSheet("color: #5c6b89; font-size: 11px; background: transparent; padding: 10px 0;")
+            empty_lbl.setStyleSheet("color: #4b5563;" if is_light else "color: #5c6b89;" + " font-size: 11px; background: transparent; padding: 10px 0;")
             self.folders_container.addWidget(empty_lbl)
             return
 
         for idx, item in enumerate(self.monitored_folders):
             row_frame = QFrame()
             row_frame.setMinimumHeight(38)
-            row_frame.setStyleSheet("""
-                QFrame {
-                    background-color: #0b111e;
-                    border: 1px solid #1f293d;
-                    border-radius: 6px;
-                }
-            """)
+
+            if is_light:
+                row_frame.setStyleSheet("QFrame { background-color: #ffffff; border: 2px solid #000000; border-radius: 6px; }")
+            else:
+                row_frame.setStyleSheet("QFrame { background-color: #0b111e; border: 1px solid #1f293d; border-radius: 6px; }")
+
             r_layout = QHBoxLayout(row_frame)
             r_layout.setContentsMargins(10, 4, 10, 4)
 
             lbl_path = QLabel(item["path"])
             lbl_path.setWordWrap(True)
-            path_color = "#ffb300" if item["warning"] else "#ffffff"
-            lbl_path.setStyleSheet(f"color: {path_color}; font-size: 11px; background: transparent; border: none;")
 
+            if is_light:
+                path_color = "#d97706" if item["warning"] else "#000000"
+            else:
+                path_color = "#ffb300" if item["warning"] else "#ffffff"
+
+            lbl_path.setStyleSheet(f"color: {path_color}; font-size: 11px; background: transparent; border: none;")
             r_layout.addWidget(lbl_path, stretch=1)
 
             btn_del = QPushButton("Eliminar")
             btn_del.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn_del.setStyleSheet("""
-                QPushButton {
+            btn_del.setStyleSheet(f"""
+                QPushButton {{
                     background-color: transparent;
-                    color: #ff5252;
+                    color: {"#d32f2f" if is_light else "#ff5252"};
                     border: none;
                     font-size: 11px;
-                }
-                QPushButton:hover { text-decoration: underline; }
+                }}
+                QPushButton:hover {{ text-decoration: underline; }}
             """)
             btn_del.clicked.connect(lambda _, p=item["path"]: self.remove_folder(p))
 
@@ -483,18 +637,22 @@ class BehaviorView(QWidget):
             btn_status.setCursor(Qt.CursorShape.PointingHandCursor)
 
             if item["status"] == "Activo":
-                btn_status.setStyleSheet("""
-                    QPushButton {
-                        background-color: #122232; color: #00f2fe; border: 1px solid #1a3a52;
-                        border-radius: 4px; font-size: 10px;
-                    }
+                btn_status.setStyleSheet(f"""
+                    QPushButton {{
+                        background-color: {"#0078d4" if is_light else "#122232"};
+                        color: #ffffff;
+                        border: 1px solid {"#000000" if is_light else "#1a3a52"};
+                        border-radius: 4px; font-size: 10px; font-weight: bold;
+                    }}
                 """)
             else:
-                btn_status.setStyleSheet("""
-                    QPushButton {
-                        background-color: #151d2a; color: #5c6b89; border: 1px solid #1f293d;
+                btn_status.setStyleSheet(f"""
+                    QPushButton {{
+                        background-color: {"#e5e7eb" if is_light else "#151d2a"};
+                        color: {"#374151" if is_light else "#5c6b89"};
+                        border: 1px solid {"#000000" if is_light else "#1f293d"};
                         border-radius: 4px; font-size: 10px;
-                    }
+                    }}
                 """)
 
             btn_status.clicked.connect(lambda _, i=idx: self.toggle_folder_status(i))
@@ -504,16 +662,13 @@ class BehaviorView(QWidget):
 
             self.folders_container.addWidget(row_frame)
 
-    def toggle_folder_status(self, index):
+    def toggle_folder_status(self, index, _autor="J.M.R.G"):
         curr = self.monitored_folders[index]["status"]
         self.monitored_folders[index]["status"] = "Pausado" if curr == "Activo" else "Activo"
         self.render_folders()
         self.update_watcher_paths()
 
-
-    # MONITOREO WATCHDOG EN TIEMPO REAL
-
-    def update_watcher_paths(self):
+    def update_watcher_paths(self, _autor="J.M.R.G"):
         if self.watchdog_thread:
             self.watchdog_thread.stop()
 
@@ -525,12 +680,11 @@ class BehaviorView(QWidget):
             self.watchdog_thread.event_detected.connect(self.process_watchdog_event)
             self.watchdog_thread.start()
 
-    def process_watchdog_event(self, data):
+    def process_watchdog_event(self, data, _autor="J.M.R.G"):
         now = time.time()
         filepath = data["path"]
         event_type = data["type"]
 
-        # RESPALDO AUTOMÁTICO EN LA BÓVEDA SI EL ARCHIVO ES CREADO O MODIFICADO
         if event_type in ["Creación de archivos", "Modificación de archivos"]:
             if os.path.exists(filepath):
                 vault_manager.save_to_vault_backup(filepath)
@@ -590,17 +744,20 @@ class BehaviorView(QWidget):
 
         self.refresh_real_data()
 
-    def refresh_real_data(self):
+    def refresh_real_data(self, _autor="J.M.R.G"):
         try:
-            logs = database.get_all_logs()
+            # Paginación Bounded con get_recent_logs para máximo rendimiento
+            logs = database.get_recent_logs(limit=50) if hasattr(database, "get_recent_logs") else database.get_all_logs()
             alerts = [
                 l for l in logs
-                if "MONITOREO" in l[3] or "ALERTA" in l[3] or "BLOQUEO" in l[3] or "RANSOMWARE" in l[3] or "ELIMINACION" in l[3] or l[6] in [
-                    "Advertencia", "ALERTA", "Bloqueado", "Error"]
+                if ("MONITOREO" in l[3] or "ALERTA" in l[3] or "BLOQUEO" in l[3] or "RANSOMWARE" in l[3] or "ELIMINACION" in l[3] or l[6] in [
+                    "Advertencia", "ALERTA", "Bloqueado", "Error"]) and l[3] not in ["DECIFRADO", "DESIFRADO"]
             ]
 
             self.lbl_alerts_count.setText(f"hoy _ {len(alerts)} Alertas")
             self.table.setRowCount(len(alerts))
+
+            is_light = (self.current_theme == "light")
 
             for row, log in enumerate(reversed(alerts)):
                 hora = log[2]
@@ -612,16 +769,22 @@ class BehaviorView(QWidget):
                 file_name = os.path.basename(file_path_clean)
 
                 item_hora_path = QTableWidgetItem(f"{hora}   {file_name}")
-                item_hora_path.setForeground(Qt.GlobalColor.white)
+                item_hora_path.setForeground(QColor("#111827" if is_light else "#ffffff"))
 
                 item_tipo = QTableWidgetItem(f"{tipo}")
-                item_tipo.setForeground(Qt.GlobalColor.gray)
+                item_tipo.setForeground(QColor("#4b5563" if is_light else "#8fa0c0"))
 
                 level_text = "Alta" if estado in ["ALERTA", "Bloqueado", "Error"] or "ELIMINACION" in tipo or "RANSOMWARE" in tipo else "Media"
                 level_lbl = QLabel(level_text)
                 level_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-                level_color = "#ff5252" if level_text == "Alta" else "#ffb300"
-                bg_color = "#38181a" if level_text == "Alta" else "#382d18"
+
+                if is_light:
+                    level_color = "#d32f2f" if level_text == "Alta" else "#d97706"
+                    bg_color = "#fee2e2" if level_text == "Alta" else "#fef3c7"
+                else:
+                    level_color = "#ff5252" if level_text == "Alta" else "#ffb300"
+                    bg_color = "#38181a" if level_text == "Alta" else "#382d18"
+
                 level_lbl.setStyleSheet(f"""
                     QLabel {{
                         color: {level_color}; background-color: {bg_color};
@@ -629,34 +792,34 @@ class BehaviorView(QWidget):
                     }}
                 """)
 
-                # Botón Revisar Detalle
                 btn_rev = QPushButton("Revisar")
                 btn_rev.setCursor(Qt.CursorShape.PointingHandCursor)
-                btn_rev.setStyleSheet("""
-                    QPushButton { color: #00e6a8; background: transparent; border: none; font-weight: bold; font-size: 11px; }
-                    QPushButton:hover { text-decoration: underline; }
+                btn_rev.setStyleSheet(f"""
+                    QPushButton {{ color: {"#059669" if is_light else "#00e6a8"}; background: transparent; border: none; font-weight: bold; font-size: 11px; }}
+                    QPushButton:hover {{ text-decoration: underline; }}
                 """)
                 btn_rev.clicked.connect(
-                    lambda _, a=archivo_detalle: QMessageBox.information(self, "Detalles del Evento", f"Información completa:\n{a}")
+                    lambda _, a=archivo_detalle: self.show_themed_message(QMessageBox.Icon.Information, "Detalles del Evento", f"Información completa:\n{a}")
                 )
 
-                # Botón Restaurar desde Bóveda
                 btn_restore = QPushButton("Restaurar Bóveda")
                 btn_restore.setCursor(Qt.CursorShape.PointingHandCursor)
 
-                if "ELIMINACION" in tipo or "RANSOMWARE" in tipo or level_text == "Alta":
-                    btn_restore.setStyleSheet("""
-                        QPushButton {
-                            background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52;
+                if ("ELIMINACION" in tipo or "RANSOMWARE" in tipo or level_text == "Alta") and tipo not in ["DECIFRADO", "DESIFRADO"]:
+                    btn_restore.setStyleSheet(f"""
+                        QPushButton {{
+                            background-color: {"#0078d4" if is_light else "#122838"};
+                            color: {"#ffffff" if is_light else "#00f2fe"};
+                            border: 1px solid {"#000000" if is_light else "#1a3a52"};
                             border-radius: 4px; padding: 2px 6px; font-size: 10px; font-weight: bold;
-                        }
-                        QPushButton:hover { background-color: #1b384f; }
+                        }}
+                        QPushButton:hover {{ background-color: {"#106ebe" if is_light else "#1b384f"}; }}
                     """)
                     btn_restore.clicked.connect(lambda _, f=file_name: self.restore_from_vault(f))
                 else:
                     btn_restore.setEnabled(False)
                     btn_restore.setText("Protegido")
-                    btn_restore.setStyleSheet("QPushButton { background: transparent; color: #3b495e; border: none; font-size: 10px; }")
+                    btn_restore.setStyleSheet(f"QPushButton {{ background: transparent; color: {"#9ca3af" if is_light else "#3b495e"}; border: none; font-size: 10px; }}")
 
                 self.table.setItem(row, 0, item_hora_path)
                 self.table.setItem(row, 1, item_tipo)
@@ -667,32 +830,27 @@ class BehaviorView(QWidget):
         except Exception as e:
             print(f"Error cargando eventos de comportamiento: {e}")
 
-    def restore_from_vault(self, file_name):
-        """Restaura una copia del archivo eliminado o alterado desde la Bóveda de forma segura."""
-        # Pausar el temporizador para evitar colisión de hilos durante la interfaz
+    def restore_from_vault(self, file_name, _autor="J.M.R.G"):
         self.timer.stop()
 
         try:
-            reply = QMessageBox.question(
-                self,
+            reply = self.show_themed_question(
                 "Restauración de Seguridad",
-                f"¿Deseas restaurar la versión original de '<b>{file_name}</b>' desde la Bóveda de Respaldo?",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+                f"¿Deseas restaurar la versión original de '<b>{file_name}</b>' desde la Bóveda de Respaldo?"
             )
 
             if reply == QMessageBox.StandardButton.Yes:
                 success = vault_manager.restore_file(file_name)
                 if success:
                     database.log_event("INTEGRIDAD", f"{file_name} (Restaurado desde Bóveda)", usuario="Admin", estado="Exitoso")
-                    QMessageBox.information(self, "Restauración Completada", f"El archivo '{file_name}' ha sido restaurado con éxito en su carpeta original.")
+                    self.show_themed_message(QMessageBox.Icon.Information, "Restauración Completada", f"El archivo '{file_name}' ha sido restaurado con éxito en su carpeta original.")
                 else:
-                    QMessageBox.warning(self, "Atención", f"No se encontró un respaldo disponible en la Bóveda para '{file_name}'.")
+                    self.show_themed_message(QMessageBox.Icon.Warning, "Atención", f"No se encontró un respaldo disponible en la Bóveda para '{file_name}'.")
 
         except Exception as e:
             print(f"Error durante la restauración desde behavior_view: {e}")
-            QMessageBox.critical(self, "Error Inesperado", f"Ocurrió un problema al procesar la restauración:\n{e}")
+            self.show_themed_message(QMessageBox.Icon.Critical, "Error Inesperado", f"Ocurrió un problema al procesar la restauración:\n{e}")
 
         finally:
-            #  Reanudar el temporizador y actualizar los datos
             self.refresh_real_data()
             self.timer.start(1500)
