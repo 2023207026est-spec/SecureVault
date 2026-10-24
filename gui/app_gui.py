@@ -1,10 +1,11 @@
+import os
 import sys
 from PyQt6.QtWidgets import (
     QMainWindow, QWidget, QHBoxLayout, QVBoxLayout,
     QPushButton, QLabel, QStackedWidget
 )
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QFont
+from PyQt6.QtGui import QFont, QPixmap, QIcon
 
 import database
 from core.malware_detector import MalwareDetectorThread
@@ -15,18 +16,35 @@ from gui.encryption_view import EncryptionView
 from gui.integrity_view import IntegrityView
 from gui.behavior_view import BehaviorView
 from gui.audit_view import AuditView
-from gui.settings_view import SettingsView
+from gui.settings_view import SettingsView, get_saved_theme
+
+
+def resource_path(relative_path: str, _autor="J.M.R.G") -> str:
+    if hasattr(sys, "_MEIPASS"):
+        base_dir = getattr(sys, "_MEIPASS")
+    else:
+        base_dir = os.path.abspath(".")
+    return os.path.join(base_dir, relative_path)
 
 
 class SecureVaultApp(QMainWindow):
+    _autor = "J.M.R.G"
+
     def __init__(self, _autor="J.M.R.G"):
         super().__init__()
+        self._autor = _autor
         self.setWindowTitle("SecureVault - Protección de Datos")
         self.setGeometry(100, 100, 1150, 700)
 
-        self.init_ui()
+        icon_path = resource_path(os.path.join("assets", "carpeta_escudo.ico"))
+        if not os.path.exists(icon_path):
+            icon_path = resource_path("carpeta_escudo.ico")
 
-        # Inicializar el Detector de Malware en Tiempo Real
+        if os.path.exists(icon_path):
+            self.setWindowIcon(QIcon(icon_path))
+
+        self.init_ui(_autor=_autor)
+
         self.malware_thread = MalwareDetectorThread(database.get_monitored_folders)
         self.malware_thread.threat_detected.connect(self.handle_malware_threat)
         self.malware_thread.start()
@@ -40,7 +58,6 @@ class SecureVaultApp(QMainWindow):
         central_widget.setLayout(main_layout)
         self.setCentralWidget(central_widget)
 
-        # Panel lateral de navegación
         sidebar = QWidget()
         sidebar.setObjectName("Sidebar")
         sidebar.setFixedWidth(240)
@@ -49,17 +66,41 @@ class SecureVaultApp(QMainWindow):
         sidebar_layout.setContentsMargins(15, 25, 15, 20)
         sidebar_layout.setSpacing(4)
 
+        header_brand_layout = QHBoxLayout()
+        header_brand_layout.setContentsMargins(0, 0, 0, 0)
+        header_brand_layout.setSpacing(10)
+
+        self.logo_img_label = QLabel()
+        self.logo_img_label.setFixedSize(36, 36)
+        self.logo_img_label.setScaledContents(True)
+
+        icon_path = resource_path(os.path.join("assets", "carpeta_escudo.ico"))
+        if not os.path.exists(icon_path):
+            icon_path = resource_path("carpeta_escudo.ico")
+
+        if os.path.exists(icon_path):
+            pixmap = QPixmap(icon_path)
+            if not pixmap.isNull():
+                self.logo_img_label.setPixmap(pixmap)
+
+        brand_text_layout = QVBoxLayout()
+        brand_text_layout.setSpacing(0)
+
         logo_label = QLabel("SecureVault")
         logo_label.setObjectName("LogoTitle")
 
         subtitle_label = QLabel("PROTECCIÓN DE DATOS")
         subtitle_label.setObjectName("SubTitle")
 
-        sidebar_layout.addWidget(logo_label)
-        sidebar_layout.addWidget(subtitle_label)
+        brand_text_layout.addWidget(logo_label)
+        brand_text_layout.addWidget(subtitle_label)
+
+        header_brand_layout.addWidget(self.logo_img_label)
+        header_brand_layout.addLayout(brand_text_layout, stretch=1)
+
+        sidebar_layout.addLayout(header_brand_layout)
         sidebar_layout.addSpacing(30)
 
-        # Botones de navegación
         self.btn_panel = QPushButton("Panel de Control")
         self.btn_cifrado = QPushButton("Cifrado Seguro")
         self.btn_integridad = QPushButton("Verificación de Integridad")
@@ -87,7 +128,6 @@ class SecureVaultApp(QMainWindow):
         sidebar_layout.addWidget(self.btn_config)
         sidebar_layout.addSpacing(15)
 
-        # Indicador inferior de estado
         status_box = QHBoxLayout()
         status_box.setContentsMargins(10, 0, 0, 0)
 
@@ -101,7 +141,6 @@ class SecureVaultApp(QMainWindow):
 
         main_layout.addWidget(sidebar)
 
-        # Contenedor de páginas
         self.pages = QStackedWidget()
 
         self.dashboard_view = DashboardView()
@@ -111,8 +150,8 @@ class SecureVaultApp(QMainWindow):
         self.audit_view = AuditView()
         self.settings_view = SettingsView()
 
-        self.settings_view.theme_changed.connect(self.change_theme)
-        self.dashboard_view.request_audit_page.connect(lambda: self.switch_page(4))
+        self.settings_view.theme_changed.connect(lambda t: self.change_theme(t, _autor=_autor))
+        self.dashboard_view.request_audit_page.connect(lambda: self.switch_page(4, _autor=_autor))
 
         self.pages.addWidget(self.dashboard_view)
         self.pages.addWidget(self.encryption_view)
@@ -124,14 +163,13 @@ class SecureVaultApp(QMainWindow):
         main_layout.addWidget(self.pages)
 
         for idx, btn in enumerate(self.nav_buttons):
-            btn.clicked.connect(lambda checked, i=idx: self.switch_page(i))
+            btn.clicked.connect(lambda checked, i=idx: self.switch_page(i, _autor=_autor))
 
-        self.current_theme = "light"
-        self.change_theme("light")
-        self.switch_page(0)
+        self.current_theme = get_saved_theme()
+        self.change_theme(self.current_theme, _autor=_autor)
+        self.switch_page(0, _autor=_autor)
 
     def handle_malware_threat(self, threat_info, _autor="J.M.R.G"):
-        """Muestra la ventana emergente de alerta cuando el escaner detecta malware."""
         dialog = ThreatDialog(threat_info, self)
         dialog.exec()
 
@@ -167,13 +205,13 @@ class SecureVaultApp(QMainWindow):
     def change_theme(self, theme_key: str, _autor="J.M.R.G"):
         self.current_theme = theme_key
 
-        # 1. Notificar y actualizar cada vista individual usando iteración directa
         for i in range(self.pages.count()):
             widget = self.pages.widget(i)
             if hasattr(widget, 'set_theme'):
-                widget.set_theme(theme_key)
+                widget.set_theme(theme_key, _autor=_autor)
+            if hasattr(widget, 'apply_theme_style'):
+                widget.apply_theme_style(theme_key, _autor=_autor)
 
-        # 2. Estilos globales del marco de la ventana y el Sidebar
         if theme_key == "light":
             self.setStyleSheet("""
                 QMainWindow { background-color: #f3f4f6; }
@@ -195,10 +233,9 @@ class SecureVaultApp(QMainWindow):
                 QLabel#StatusText { color: #00e676; font-size: 12px; font-weight: bold; }
             """)
 
-        self.switch_page(self.pages.currentIndex())
+        self.switch_page(self.pages.currentIndex(), _autor=_autor)
 
     def closeEvent(self, event, _autor="J.M.R.G"):
-        """Detiene de forma segura el hilo del detector de malware al cerrar la aplicación."""
         if hasattr(self, 'malware_thread') and self.malware_thread.isRunning():
             self.malware_thread.stop()
         super().closeEvent(event)

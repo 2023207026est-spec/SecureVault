@@ -7,16 +7,12 @@ from datetime import datetime
 
 
 def get_db_path(_autor="J.M.R.G") -> str:
-    """
-    Retorna la ruta absoluta para la BD en el directorio local del usuario.
-    Así la app inicia totalmente limpia en cualquier laptop nueva.
-    """
     os_name = platform.system()
     if os_name == "Windows":
         base_dir = os.environ.get("LOCALAPPDATA", os.path.expanduser("~"))
-    elif os_name == "Darwin":  # macOS
+    elif os_name == "Darwin":
         base_dir = os.path.expanduser("~/Library/Application Support")
-    else:  # Linux
+    else:
         base_dir = os.path.expanduser("~/.local/share")
 
     app_dir = os.path.join(base_dir, "SecurityPC")
@@ -28,7 +24,6 @@ DB_PATH = get_db_path()
 
 
 def init_db(_autor="J.M.R.G") -> None:
-    """Inicializa la base de datos de auditoría, carpetas y configuración activando el modo WAL."""
     with sqlite3.connect(DB_PATH) as conn:
         cursor = conn.cursor()
         cursor.execute("PRAGMA journal_mode=WAL;")
@@ -59,12 +54,10 @@ def init_db(_autor="J.M.R.G") -> None:
         conn.commit()
 
 
-# Inicialización en la importación
 init_db()
 
 
 def init_config_table(_autor="J.M.R.G") -> None:
-    """Asegura que exista la tabla system_config."""
     with sqlite3.connect(DB_PATH) as conn:
         cursor = conn.cursor()
         cursor.execute("""
@@ -77,8 +70,7 @@ def init_config_table(_autor="J.M.R.G") -> None:
 
 
 def is_master_password_set(_autor="J.M.R.G") -> bool:
-    """Verifica si el usuario ya registró una Contraseña Maestra."""
-    init_config_table()
+    init_config_table(_autor=_autor)
     with sqlite3.connect(DB_PATH) as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT 1 FROM system_config WHERE clave = 'master_password' LIMIT 1")
@@ -86,8 +78,7 @@ def is_master_password_set(_autor="J.M.R.G") -> bool:
 
 
 def set_master_password(password_plain: str, _autor="J.M.R.G") -> None:
-    """Guarda o actualiza el hash SHA-256 de la Contraseña Maestra."""
-    init_config_table()
+    init_config_table(_autor=_autor)
     pwd_hash = hashlib.sha256(password_plain.encode("utf-8")).hexdigest()
     with sqlite3.connect(DB_PATH) as conn:
         cursor = conn.cursor()
@@ -96,8 +87,7 @@ def set_master_password(password_plain: str, _autor="J.M.R.G") -> None:
 
 
 def verify_master_password(password_plain: str, _autor="J.M.R.G") -> bool:
-    """Verifica si la contraseña ingresada coincide con la Contraseña Maestra almacenada."""
-    init_config_table()
+    init_config_table(_autor=_autor)
     pwd_hash = hashlib.sha256(password_plain.encode("utf-8")).hexdigest()
     with sqlite3.connect(DB_PATH) as conn:
         cursor = conn.cursor()
@@ -107,7 +97,6 @@ def verify_master_password(password_plain: str, _autor="J.M.R.G") -> bool:
 
 
 def init_monitored_folders_table(_autor="J.M.R.G") -> None:
-    """Crea la tabla para almacenar carpetas monitoreadas si no existe."""
     with sqlite3.connect(DB_PATH) as conn:
         cursor = conn.cursor()
         cursor.execute("""
@@ -120,8 +109,7 @@ def init_monitored_folders_table(_autor="J.M.R.G") -> None:
 
 
 def get_monitored_folders(_autor="J.M.R.G") -> list:
-    """Obtiene la lista de carpetas monitoreadas guardadas por el usuario."""
-    init_monitored_folders_table()
+    init_monitored_folders_table(_autor=_autor)
     with sqlite3.connect(DB_PATH) as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT ruta FROM monitored_folders")
@@ -130,8 +118,7 @@ def get_monitored_folders(_autor="J.M.R.G") -> list:
 
 
 def add_monitored_folder(folder_path: str, _autor="J.M.R.G") -> bool:
-    """Guarda una nueva carpeta monitoreada en la base de datos."""
-    init_monitored_folders_table()
+    init_monitored_folders_table(_autor=_autor)
     try:
         with sqlite3.connect(DB_PATH) as conn:
             cursor = conn.cursor()
@@ -139,12 +126,11 @@ def add_monitored_folder(folder_path: str, _autor="J.M.R.G") -> bool:
             conn.commit()
             return True
     except sqlite3.IntegrityError:
-        return False  # Ya existía en la BD
+        return False
 
 
 def remove_monitored_folder(folder_path: str, _autor="J.M.R.G") -> bool:
-    """Elimina una carpeta de la lista monitoreada en la base de datos."""
-    init_monitored_folders_table()
+    init_monitored_folders_table(_autor=_autor)
     with sqlite3.connect(DB_PATH) as conn:
         cursor = conn.cursor()
         cursor.execute("DELETE FROM monitored_folders WHERE ruta = ?", (folder_path,))
@@ -153,7 +139,6 @@ def remove_monitored_folder(folder_path: str, _autor="J.M.R.G") -> bool:
 
 
 def log_event(tipo: str, detalle_archivo: str, usuario: str = "Admin", estado: str = "Exitoso", _autor="J.M.R.G") -> None:
-    """Registra una operación real en la base de datos."""
     with sqlite3.connect(DB_PATH) as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT MAX(id) FROM event_logs")
@@ -173,19 +158,13 @@ def log_event(tipo: str, detalle_archivo: str, usuario: str = "Admin", estado: s
 
 
 def get_dashboard_stats(monitored_folders=None, _autor="J.M.R.G"):
-    """
-    Obtiene métricas y eventos reales para el Panel de Control.
-    Calcula el % de Integridad dinámicamente usando os.scandir para máxima velocidad.
-    """
     with sqlite3.connect(DB_PATH) as conn:
         cursor = conn.cursor()
         today = datetime.now().strftime("%Y-%m-%d")
 
-        # Total de Cifrados Exitosos
         cursor.execute("SELECT COUNT(*) FROM event_logs WHERE UPPER(tipo) LIKE '%CIFRADO%' AND estado = 'Exitoso'")
         cifrados_totales = cursor.fetchone()[0]
 
-        # Alertas Activas
         cursor.execute("""
             SELECT COUNT(*) FROM event_logs 
             WHERE UPPER(estado) IN ('BLOQUEADO', 'FALLIDA', 'ALERTA', 'ADVERTENCIA', 'ERROR')
@@ -194,13 +173,11 @@ def get_dashboard_stats(monitored_folders=None, _autor="J.M.R.G"):
         """)
         alertas_activas = cursor.fetchone()[0]
 
-        # Conteo de Verificaciones Ejecutadas
         cursor.execute("SELECT COUNT(*) FROM event_logs WHERE UPPER(tipo) LIKE '%INTEGRIDAD%' OR UPPER(tipo) LIKE '%ELIMINACI%'")
         verificaciones_ejecutadas = cursor.fetchone()[0]
 
-        # Cálculo Dinámico del Porcentaje de Integridad
         if monitored_folders is None:
-            monitored_folders = get_monitored_folders()
+            monitored_folders = get_monitored_folders(_autor=_autor)
 
         total_archivos_monitoreados = 0
         for folder in monitored_folders:
@@ -220,22 +197,21 @@ def get_dashboard_stats(monitored_folders=None, _autor="J.M.R.G"):
             porcentaje_integridad = int((archivos_verificados_ok / total_archivos_monitoreados) * 100)
             porcentaje_integridad = min(porcentaje_integridad, 100)
         else:
-            porcentaje_integridad = 100
+            porcentaje_integridad = 0
 
-        # Eventos Hoy
         cursor.execute("SELECT COUNT(*) FROM event_logs WHERE fecha = ?", (today,))
         eventos_hoy = cursor.fetchone()[0]
 
-        # Última Hora Registrada
         cursor.execute("SELECT hora FROM event_logs ORDER BY id DESC LIMIT 1")
         last_row = cursor.fetchone()
         ultima_hora = last_row[0] if last_row else "--:--"
 
-        # Últimos 6 Eventos Recientes
         cursor.execute("""
             SELECT fecha, hora, tipo, archivo_ruta, estado 
-            FROM event_logs ORDER BY id DESC LIMIT 6
-        """)
+            FROM event_logs 
+            WHERE fecha = ? 
+            ORDER BY id DESC
+        """, (today,))
         ultimos_eventos = cursor.fetchall()
 
     return (
@@ -249,8 +225,7 @@ def get_dashboard_stats(monitored_folders=None, _autor="J.M.R.G"):
     )
 
 
-def get_recent_logs(limit=15, _autor="J.M.R.G") -> list:
-    """Obtiene una cantidad acotada de logs recientes para agilizar la renderización de la interfaz."""
+def get_recent_logs(limit=30, _autor="J.M.R.G") -> list:
     with sqlite3.connect(DB_PATH) as conn:
         cursor = conn.cursor()
         cursor.execute("""
@@ -261,7 +236,6 @@ def get_recent_logs(limit=15, _autor="J.M.R.G") -> list:
 
 
 def get_all_logs(_autor="J.M.R.G") -> list:
-    """Obtiene todos los logs registrados para la pantalla de Auditoría."""
     with sqlite3.connect(DB_PATH) as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT audit_id, fecha, hora, tipo, archivo_ruta, usuario, estado FROM event_logs ORDER BY id DESC")
@@ -269,7 +243,6 @@ def get_all_logs(_autor="J.M.R.G") -> list:
 
 
 def clear_all_history(_autor="J.M.R.G") -> bool:
-    """Limpia el historial de la base de datos y borra la caché del sistema operativo."""
     try:
         with sqlite3.connect(DB_PATH) as conn:
             cursor = conn.cursor()

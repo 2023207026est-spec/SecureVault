@@ -17,7 +17,6 @@ class AuditView(QWidget):
         self.current_theme = "light"
         self.init_ui()
 
-        # Temporizador para actualizar datos reales desde la BD
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh_real_data)
         self.timer.start(1500)
@@ -36,7 +35,6 @@ class AuditView(QWidget):
         self.main_layout.setContentsMargins(20, 15, 20, 15)
         self.main_layout.setSpacing(14)
 
-        # Encabezado
         self.header_layout = QHBoxLayout()
         header_text = QVBoxLayout()
 
@@ -68,7 +66,6 @@ class AuditView(QWidget):
 
         self.main_layout.addLayout(self.header_layout)
 
-        # Rejilla adaptable de tarjetas métricas
         self.cards_container = QWidget()
         self.cards_grid = QGridLayout(self.cards_container)
         self.cards_grid.setContentsMargins(0, 0, 0, 0)
@@ -85,7 +82,6 @@ class AuditView(QWidget):
 
         self.main_layout.addWidget(self.cards_container)
 
-        # Buscador
         self.txt_search = QLineEdit()
         self.txt_search.setPlaceholderText("Filtrar por ID, fecha, tipo de evento, archivo o usuario...")
         self.txt_search.setFixedHeight(36)
@@ -93,7 +89,6 @@ class AuditView(QWidget):
         self.txt_search.textChanged.connect(self.filter_data)
         self.main_layout.addWidget(self.txt_search)
 
-        # Tabla de datos
         self.table_card = QFrame()
         table_card_layout = QVBoxLayout(self.table_card)
         table_card_layout.setContentsMargins(10, 10, 10, 10)
@@ -112,6 +107,8 @@ class AuditView(QWidget):
 
         self.table.verticalHeader().setVisible(False)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.table.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
+        self.table.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.table.setShowGrid(False)
 
         table_card_layout.addWidget(self.table)
@@ -182,8 +179,14 @@ class AuditView(QWidget):
         self.render_table(self.all_logs)
 
     def apply_theme_style(self, theme: str, _autor="J.M.R.G"):
+        tooltip_style = """
+            QToolTip { background-color: #ffffff; color: #000000; border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px 10px; font-size: 11px; }
+        """ if theme == "light" else """
+            QToolTip { background-color: #111827; color: #ffffff; border: 1px solid #374151; border-radius: 4px; padding: 6px 10px; font-size: 11px; }
+        """
+
         if theme == "light":
-            self.setStyleSheet("background-color: #f3f4f6;")
+            self.setStyleSheet(f"background-color: #f3f4f6; {tooltip_style}")
             self.container_widget.setStyleSheet("background-color: transparent;")
             self.cards_container.setStyleSheet("background-color: transparent;")
 
@@ -222,14 +225,14 @@ class AuditView(QWidget):
             """)
 
             self.table.setStyleSheet("""
-                QTableWidget { background-color: transparent; border: none; color: #000000; }
+                QTableWidget { background-color: transparent; border: none; color: #000000; outline: none; }
                 QHeaderView::section { background-color: #ffffff; color: #000000; font-weight: bold; border: none; border-bottom: 2px solid #000000; padding-left: 4px; }
                 QTableWidget::item { border-bottom: 1px solid #e5e7eb; padding: 6px 4px; }
+                QTableWidget::item:selected { background-color: transparent; color: #000000; }
             """)
 
         else:
-            # Modo Oscuro Ciberseguridad
-            self.setStyleSheet("background-color: #0b0f17;")
+            self.setStyleSheet(f"background-color: #0b0f17; {tooltip_style}")
             self.container_widget.setStyleSheet("background-color: #0b0f17;")
             self.cards_container.setStyleSheet("background-color: transparent;")
 
@@ -269,14 +272,14 @@ class AuditView(QWidget):
             """)
 
             self.table.setStyleSheet("""
-                QTableWidget { background-color: transparent; border: none; color: #c9d1d9; }
+                QTableWidget { background-color: transparent; border: none; color: #c9d1d9; outline: none; }
                 QHeaderView::section { background-color: #111827; color: #5c6b89; font-weight: bold; border: none; border-bottom: 1px solid #1f293d; padding-left: 4px; }
                 QTableWidget::item { border-bottom: 1px solid #182232; padding: 6px 4px; }
+                QTableWidget::item:selected { background-color: transparent; color: #c9d1d9; }
             """)
 
     def refresh_real_data(self, _autor="J.M.R.G"):
         try:
-            # Paginación Bounded: Carga de 100 eventos recientes para proteger la RAM
             self.all_logs = database.get_recent_logs(limit=100) if hasattr(database, "get_recent_logs") else database.get_all_logs()
 
             today_str = datetime.now().strftime("%Y-%m-%d")
@@ -341,15 +344,19 @@ class AuditView(QWidget):
 
             item_id = QTableWidgetItem(str(audit_id))
             item_id.setForeground(QColor("#0078d4" if is_light else "#00f2fe"))
+            item_id.setToolTip(f"ID Evento: {audit_id}")
 
             item_fecha = QTableWidgetItem(str(fecha))
             item_fecha.setForeground(QColor("#4b5563" if is_light else "#6c7d93"))
+            item_fecha.setToolTip(f"Fecha: {fecha}")
 
             item_hora = QTableWidgetItem(str(hora))
             item_hora.setForeground(QColor("#111827" if is_light else "#ffffff"))
+            item_hora.setToolTip(f"Hora: {hora}")
 
             tipo_str = str(tipo).upper()
             item_tipo = QTableWidgetItem(tipo_str)
+            item_tipo.setToolTip(f"Acción: {tipo_str}")
 
             if "RANSOMWARE" in tipo_str or "ALERTA" in tipo_str or "BLOQUEO" in tipo_str:
                 item_tipo.setForeground(QColor("#d32f2f" if is_light else "#ff5252"))
@@ -368,12 +375,15 @@ class AuditView(QWidget):
 
             item_ruta = QTableWidgetItem(str(ruta))
             item_ruta.setForeground(QColor("#111827" if is_light else "#ffffff"))
+            item_ruta.setToolTip(f"Detalle / Ruta:\n{ruta}")
 
             item_usuario = QTableWidgetItem(str(usuario) if usuario else "Sistema")
             item_usuario.setForeground(QColor("#4b5563" if is_light else "#8fa0c0"))
+            item_usuario.setToolTip(f"Usuario: {usuario if usuario else 'Sistema'}")
 
             item_estado = QTableWidgetItem(str(estado))
             estado_str = str(estado)
+            item_estado.setToolTip(f"Estado: {estado_str}")
 
             if estado_str in ["Exitoso", "Correcto"]:
                 item_estado.setForeground(QColor("#059669" if is_light else "#00e676"))

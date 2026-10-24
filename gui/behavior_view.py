@@ -15,11 +15,16 @@ from watchdog.events import FileSystemEventHandler
 
 import database
 import vault_manager
+from core import file_protector
+from core import webcam_capture
 
 
 class AdvancedFileHandler(FileSystemEventHandler):
+    _autor = "J.M.R.G"
+
     def __init__(self, callback_event, _autor="J.M.R.G"):
         super().__init__()
+        self._autor = _autor
         self.callback_event = callback_event
 
     def process_event(self, event, event_type, _autor="J.M.R.G"):
@@ -53,29 +58,31 @@ class AdvancedFileHandler(FileSystemEventHandler):
         })
 
     def on_created(self, event, _autor="J.M.R.G"):
-        self.process_event(event, "Creación de archivos")
+        self.process_event(event, "Creación de archivos", _autor=_autor)
 
     def on_modified(self, event, _autor="J.M.R.G"):
-        self.process_event(event, "Modificación de archivos")
+        self.process_event(event, "Modificación de archivos", _autor=_autor)
 
     def on_deleted(self, event, _autor="J.M.R.G"):
-        self.process_event(event, "Eliminación de archivos")
+        self.process_event(event, "Eliminación de archivos", _autor=_autor)
 
     def on_moved(self, event, _autor="J.M.R.G"):
-        self.process_event(event, "Renombrado de archivos")
+        self.process_event(event, "Renombrado de archivos", _autor=_autor)
 
 
 class WatchdogThread(QThread):
+    _autor = "J.M.R.G"
     event_detected = pyqtSignal(dict)
 
     def __init__(self, active_paths, _autor="J.M.R.G"):
         super().__init__()
+        self._autor = _autor
         self.active_paths = active_paths
         self.observer = None
 
     def run(self, _autor="J.M.R.G"):
         self.observer = Observer()
-        handler = AdvancedFileHandler(self.handle_event)
+        handler = AdvancedFileHandler(self.handle_event, _autor=_autor)
 
         for path in self.active_paths:
             if os.path.exists(path):
@@ -95,18 +102,21 @@ class WatchdogThread(QThread):
 
 
 class BehaviorView(QWidget):
+    _autor = "J.M.R.G"
+
     def __init__(self, _autor="J.M.R.G"):
         super().__init__()
+        self._autor = _autor
         self.monitored_folders = []
         self.modification_timestamps = []
         self.watchdog_thread = None
         self.current_theme = "light"
 
-        self.init_ui()
-        self.load_folders_from_db()
+        self.init_ui(_autor=_autor)
+        self.load_folders_from_db(_autor=_autor)
 
         self.timer = QTimer(self)
-        self.timer.timeout.connect(self.refresh_real_data)
+        self.timer.timeout.connect(lambda: self.refresh_real_data(_autor=_autor))
         self.timer.start(1500)
 
     def init_ui(self, _autor="J.M.R.G"):
@@ -122,7 +132,6 @@ class BehaviorView(QWidget):
         self.main_layout.setContentsMargins(20, 15, 20, 15)
         self.main_layout.setSpacing(16)
 
-        # Encabezado
         self.header_layout = QHBoxLayout()
         header_text = QVBoxLayout()
 
@@ -148,7 +157,6 @@ class BehaviorView(QWidget):
 
         self.main_layout.addLayout(self.header_layout)
 
-        # Sección Superior Adaptable
         self.top_body_layout = QHBoxLayout()
         self.top_body_layout.setSpacing(16)
 
@@ -161,7 +169,7 @@ class BehaviorView(QWidget):
         self.btn_add_folder = QPushButton("+ Agregar Carpeta")
         self.btn_add_folder.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_add_folder.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
-        self.btn_add_folder.clicked.connect(self.add_folder)
+        self.btn_add_folder.clicked.connect(lambda: self.add_folder(_autor=_autor))
 
         folders_header.addWidget(self.f_title)
         folders_header.addStretch()
@@ -176,7 +184,6 @@ class BehaviorView(QWidget):
 
         self.top_body_layout.addLayout(self.folders_box, stretch=3)
 
-        # Panel de umbrales
         self.threshold_card = QFrame()
         self.threshold_card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         t_layout = QVBoxLayout(self.threshold_card)
@@ -250,7 +257,6 @@ class BehaviorView(QWidget):
         self.top_body_layout.addWidget(self.threshold_card, stretch=2)
         self.main_layout.addLayout(self.top_body_layout)
 
-        # Sección de tabla
         act_header = QHBoxLayout()
         self.act_title = QLabel("Actividad Sospechosa Detectada")
         self.act_title.setFont(QFont("Segoe UI", 13, QFont.Weight.Bold))
@@ -270,18 +276,26 @@ class BehaviorView(QWidget):
         table_card_layout.setContentsMargins(10, 10, 10, 10)
 
         self.table = QTableWidget(0, 5)
-        self.table.setHorizontalHeaderLabels(["HORA / ARCHIVO", "TIPO DE MONITOREO", "NIVEL", "DETALLE", "ACCIÓN"])
+        self.table.setHorizontalHeaderLabels(["HORA", "ARCHIVO", "TIPO DE MONITOREO", "NIVEL", "ACCIÓN"])
 
         header = self.table.horizontalHeader()
         header.setFixedHeight(34)
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Interactive)
-        header.setSectionResizeMode(2, QHeaderView.ResizeMode.Interactive)
+        header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(3, QHeaderView.ResizeMode.Interactive)
         header.setSectionResizeMode(4, QHeaderView.ResizeMode.Interactive)
 
+        self.table.setColumnWidth(0, 85)
+        self.table.setColumnWidth(1, 160)
+        self.table.setColumnWidth(3, 80)
+        self.table.setColumnWidth(4, 150)
+
         self.table.verticalHeader().setVisible(False)
+        self.table.verticalHeader().setDefaultSectionSize(40)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.table.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
+        self.table.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.table.setShowGrid(False)
 
         table_card_layout.addWidget(self.table)
@@ -290,8 +304,8 @@ class BehaviorView(QWidget):
         self.scroll_area.setWidget(self.container_widget)
         root_layout.addWidget(self.scroll_area)
 
-        self.apply_theme_style("light")
-        self.refresh_real_data()
+        self.apply_theme_style("light", _autor=_autor)
+        self.refresh_real_data(_autor=_autor)
 
     def show_themed_message(self, icon, title, text, buttons=QMessageBox.StandardButton.Ok, _autor="J.M.R.G"):
         msg = QMessageBox(self)
@@ -302,49 +316,17 @@ class BehaviorView(QWidget):
 
         if self.current_theme == "light":
             msg.setStyleSheet("""
-                QMessageBox {
-                    background-color: #ffffff;
-                    color: #000000;
-                    border: 2px solid #000000;
-                }
-                QLabel {
-                    color: #000000;
-                    font-size: 11px;
-                }
-                QPushButton {
-                    background-color: #0078d4;
-                    color: #ffffff;
-                    border: 2px solid #000000;
-                    border-radius: 4px;
-                    padding: 6px 16px;
-                    font-weight: bold;
-                }
-                QPushButton:hover {
-                    background-color: #106ebe;
-                }
+                QMessageBox { background-color: #ffffff; color: #000000; border: 1px solid #cbd5e1; }
+                QLabel { color: #000000; font-size: 11px; }
+                QPushButton { background-color: #0078d4; color: #ffffff; border: none; border-radius: 4px; padding: 6px 16px; font-weight: bold; }
+                QPushButton:hover { background-color: #106ebe; }
             """)
         else:
             msg.setStyleSheet("""
-                QMessageBox {
-                    background-color: #111827;
-                    color: #ffffff;
-                    border: 1px solid #1f293d;
-                }
-                QLabel {
-                    color: #ffffff;
-                    font-size: 11px;
-                }
-                QPushButton {
-                    background-color: #122838;
-                    color: #00f2fe;
-                    border: 1px solid #1a3a52;
-                    border-radius: 4px;
-                    padding: 6px 16px;
-                    font-weight: bold;
-                }
-                QPushButton:hover {
-                    background-color: #1b384f;
-                }
+                QMessageBox { background-color: #111827; color: #ffffff; border: 1px solid #1f293d; }
+                QLabel { color: #ffffff; font-size: 11px; }
+                QPushButton { background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 4px; padding: 6px 16px; font-weight: bold; }
+                QPushButton:hover { background-color: #1b384f; }
             """)
         return msg.exec()
 
@@ -357,49 +339,17 @@ class BehaviorView(QWidget):
 
         if self.current_theme == "light":
             msg.setStyleSheet("""
-                QMessageBox {
-                    background-color: #ffffff;
-                    color: #000000;
-                    border: 2px solid #000000;
-                }
-                QLabel {
-                    color: #000000;
-                    font-size: 11px;
-                }
-                QPushButton {
-                    background-color: #0078d4;
-                    color: #ffffff;
-                    border: 2px solid #000000;
-                    border-radius: 4px;
-                    padding: 6px 16px;
-                    font-weight: bold;
-                }
-                QPushButton:hover {
-                    background-color: #106ebe;
-                }
+                QMessageBox { background-color: #ffffff; color: #000000; border: 1px solid #cbd5e1; }
+                QLabel { color: #000000; font-size: 11px; }
+                QPushButton { background-color: #0078d4; color: #ffffff; border: none; border-radius: 4px; padding: 6px 16px; font-weight: bold; }
+                QPushButton:hover { background-color: #106ebe; }
             """)
         else:
             msg.setStyleSheet("""
-                QMessageBox {
-                    background-color: #111827;
-                    color: #ffffff;
-                    border: 1px solid #1f293d;
-                }
-                QLabel {
-                    color: #ffffff;
-                    font-size: 11px;
-                }
-                QPushButton {
-                    background-color: #122838;
-                    color: #00f2fe;
-                    border: 1px solid #1a3a52;
-                    border-radius: 4px;
-                    padding: 6px 16px;
-                    font-weight: bold;
-                }
-                QPushButton:hover {
-                    background-color: #1b384f;
-                }
+                QMessageBox { background-color: #111827; color: #ffffff; border: 1px solid #1f293d; }
+                QLabel { color: #ffffff; font-size: 11px; }
+                QPushButton { background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 4px; padding: 6px 16px; font-weight: bold; }
+                QPushButton:hover { background-color: #1b384f; }
             """)
         return msg.exec()
 
@@ -420,13 +370,19 @@ class BehaviorView(QWidget):
 
     def set_theme(self, theme_key, _autor="J.M.R.G"):
         self.current_theme = theme_key
-        self.apply_theme_style(theme_key)
-        self.render_folders()
-        self.refresh_real_data()
+        self.apply_theme_style(theme_key, _autor=_autor)
+        self.render_folders(_autor=_autor)
+        self.refresh_real_data(_autor=_autor)
 
     def apply_theme_style(self, theme, _autor="J.M.R.G"):
+        tooltip_style = """
+            QToolTip { background-color: #111827; color: #ffffff; border: 1px solid #374151; border-radius: 4px; padding: 6px 10px; font-size: 11px; }
+        """ if theme != "light" else """
+            QToolTip { background-color: #ffffff; color: #000000; border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px 10px; font-size: 11px; }
+        """
+
         if theme == "light":
-            self.setStyleSheet("background-color: #f3f4f6;")
+            self.setStyleSheet(f"background-color: #f3f4f6; {tooltip_style}")
             self.container_widget.setStyleSheet("background-color: transparent;")
 
             self.scroll_area.setStyleSheet("""
@@ -441,12 +397,12 @@ class BehaviorView(QWidget):
             self.lbl_alerts_count.setStyleSheet("color: #4b5563; background: transparent; border: none;")
 
             self.btn_add_folder.setStyleSheet("""
-                QPushButton { background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 6px; padding: 4px 12px; }
+                QPushButton { background-color: #0078d4; color: #ffffff; border: none; border-radius: 6px; padding: 4px 12px; }
                 QPushButton:hover { background-color: #106ebe; }
             """)
-            self.avatar.setStyleSheet("background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 8px;")
+            self.avatar.setStyleSheet("background-color: #0078d4; color: #ffffff; border: none; border-radius: 8px;")
 
-            card_style = "background-color: #ffffff; border: 2px solid #000000; border-radius: 8px;"
+            card_style = "background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px;"
             self.threshold_card.setStyleSheet(f"QFrame {{ {card_style} padding: 12px; }}")
             self.table_card.setStyleSheet(card_style)
 
@@ -469,28 +425,19 @@ class BehaviorView(QWidget):
             """)
 
             self.chk_auto_block.setStyleSheet("""
-                QCheckBox::indicator {
-                    width: 18px;
-                    height: 18px;
-                    border: 2px solid #000000;
-                    border-radius: 4px;
-                    background-color: #ffffff;
-                }
-                QCheckBox::indicator:checked {
-                    background-color: #0078d4;
-                    border: 2px solid #000000;
-                    image: url(none);
-                }
+                QCheckBox::indicator { width: 18px; height: 18px; border: 1px solid #cbd5e1; border-radius: 4px; background-color: #ffffff; }
+                QCheckBox::indicator:checked { background-color: #0078d4; border: 1px solid #0078d4; image: url(none); }
             """)
 
             self.table.setStyleSheet("""
-                QTableWidget { background-color: transparent; border: none; color: #000000; }
-                QHeaderView::section { background-color: #ffffff; color: #000000; font-weight: bold; border: none; border-bottom: 2px solid #000000; padding-left: 4px; }
-                QTableWidget::item { border-bottom: 1px solid #e5e7eb; padding: 6px 4px; }
+                QTableWidget { background-color: transparent; border: none; color: #000000; outline: none; }
+                QHeaderView::section { background-color: #ffffff; color: #000000; font-weight: bold; border: none; border-bottom: 1px solid #e2e8f0; padding-left: 4px; }
+                QTableWidget::item { border-bottom: 1px solid #f1f5f9; padding: 4px 4px; }
+                QTableWidget::item:selected { background-color: transparent; color: #000000; }
             """)
 
         else:
-            self.setStyleSheet("background-color: #0b0f17;")
+            self.setStyleSheet(f"background-color: #0b0f17; {tooltip_style}")
             self.container_widget.setStyleSheet("background-color: #0b0f17;")
 
             self.scroll_area.setStyleSheet("""
@@ -534,24 +481,15 @@ class BehaviorView(QWidget):
             """)
 
             self.chk_auto_block.setStyleSheet("""
-                QCheckBox::indicator {
-                    width: 18px;
-                    height: 18px;
-                    border: 1px solid #1f293d;
-                    border-radius: 4px;
-                    background-color: #0b111e;
-                }
-                QCheckBox::indicator:checked {
-                    background-color: #00f2fe;
-                    border: 1px solid #00f2fe;
-                    image: url(none);
-                }
+                QCheckBox::indicator { width: 18px; height: 18px; border: 1px solid #1f293d; border-radius: 4px; background-color: #0b111e; }
+                QCheckBox::indicator:checked { background-color: #00f2fe; border: 1px solid #00f2fe; image: url(none); }
             """)
 
             self.table.setStyleSheet("""
-                QTableWidget { background-color: transparent; border: none; color: #c9d1d9; }
+                QTableWidget { background-color: transparent; border: none; color: #c9d1d9; outline: none; }
                 QHeaderView::section { background-color: #111827; color: #5c6b89; font-weight: bold; border: none; border-bottom: 1px solid #1f293d; padding-left: 4px; }
-                QTableWidget::item { border-bottom: 1px solid #182232; padding: 6px 4px; }
+                QTableWidget::item { border-bottom: 1px solid #182232; padding: 4px 4px; }
+                QTableWidget::item:selected { background-color: transparent; color: #c9d1d9; }
             """)
 
     def load_folders_from_db(self, _autor="J.M.R.G"):
@@ -560,26 +498,32 @@ class BehaviorView(QWidget):
         for path in saved_paths:
             self.monitored_folders.append({"path": path, "status": "Activo", "warning": False})
 
-        self.render_folders()
-        self.update_watcher_paths()
+        self.render_folders(_autor=_autor)
+        self.update_watcher_paths(_autor=_autor)
 
     def add_folder(self, _autor="J.M.R.G"):
         folder = QFileDialog.getExistingDirectory(self, "Seleccionar Carpeta para Monitorear")
         if folder:
             success = database.add_monitored_folder(folder)
             if success:
-                self.load_folders_from_db()
+                self.load_folders_from_db(_autor=_autor)
             else:
-                self.show_themed_message(QMessageBox.Icon.Information, "Atención", "La carpeta ya está registrada en la lista.")
+                self.show_themed_message(QMessageBox.Icon.Information, "Atención", "La carpeta ya está registrada en la lista.", _autor=_autor)
 
     def remove_folder(self, folder_path, _autor="J.M.R.G"):
         reply = self.show_themed_question(
             "Remover Monitoreo",
-            f"¿Deseas remover de la lista la carpeta:\n<b>{folder_path}</b>?"
+            f"¿Deseas remover de la lista la carpeta:\n<b>{folder_path}</b>?\n\n(Se restablecerán los permisos de acceso en el explorador).",
+            _autor=_autor
         )
         if reply == QMessageBox.StandardButton.Yes:
+            try:
+                file_protector.unlock_folder_immunologically(folder_path)
+            except Exception as e:
+                print(f"Error removiendo protección inmunológica: {e}")
+
             database.remove_monitored_folder(folder_path)
-            self.load_folders_from_db()
+            self.load_folders_from_db(_autor=_autor)
 
     def render_folders(self, _autor="J.M.R.G"):
         while self.folders_container.count():
@@ -600,7 +544,7 @@ class BehaviorView(QWidget):
             row_frame.setMinimumHeight(38)
 
             if is_light:
-                row_frame.setStyleSheet("QFrame { background-color: #ffffff; border: 2px solid #000000; border-radius: 6px; }")
+                row_frame.setStyleSheet("QFrame { background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; }")
             else:
                 row_frame.setStyleSheet("QFrame { background-color: #0b111e; border: 1px solid #1f293d; border-radius: 6px; }")
 
@@ -621,15 +565,10 @@ class BehaviorView(QWidget):
             btn_del = QPushButton("Eliminar")
             btn_del.setCursor(Qt.CursorShape.PointingHandCursor)
             btn_del.setStyleSheet(f"""
-                QPushButton {{
-                    background-color: transparent;
-                    color: {"#d32f2f" if is_light else "#ff5252"};
-                    border: none;
-                    font-size: 11px;
-                }}
+                QPushButton {{ background-color: transparent; color: {"#d32f2f" if is_light else "#ff5252"}; border: none; font-size: 11px; }}
                 QPushButton:hover {{ text-decoration: underline; }}
             """)
-            btn_del.clicked.connect(lambda _, p=item["path"]: self.remove_folder(p))
+            btn_del.clicked.connect(lambda _, p=item["path"]: self.remove_folder(p, _autor=_autor))
 
             btn_status = QPushButton(item["status"])
             btn_status.setFixedWidth(70)
@@ -638,24 +577,14 @@ class BehaviorView(QWidget):
 
             if item["status"] == "Activo":
                 btn_status.setStyleSheet(f"""
-                    QPushButton {{
-                        background-color: {"#0078d4" if is_light else "#122232"};
-                        color: #ffffff;
-                        border: 1px solid {"#000000" if is_light else "#1a3a52"};
-                        border-radius: 4px; font-size: 10px; font-weight: bold;
-                    }}
+                    QPushButton {{ background-color: {"#0078d4" if is_light else "#122232"}; color: #ffffff; border: none; border-radius: 4px; font-size: 10px; font-weight: bold; }}
                 """)
             else:
                 btn_status.setStyleSheet(f"""
-                    QPushButton {{
-                        background-color: {"#e5e7eb" if is_light else "#151d2a"};
-                        color: {"#374151" if is_light else "#5c6b89"};
-                        border: 1px solid {"#000000" if is_light else "#1f293d"};
-                        border-radius: 4px; font-size: 10px;
-                    }}
+                    QPushButton {{ background-color: {"#e5e7eb" if is_light else "#151d2a"}; color: {"#374151" if is_light else "#5c6b89"}; border: none; border-radius: 4px; font-size: 10px; }}
                 """)
 
-            btn_status.clicked.connect(lambda _, i=idx: self.toggle_folder_status(i))
+            btn_status.clicked.connect(lambda _, i=idx: self.toggle_folder_status(i, _autor=_autor))
 
             r_layout.addWidget(btn_status)
             r_layout.addWidget(btn_del)
@@ -665,19 +594,18 @@ class BehaviorView(QWidget):
     def toggle_folder_status(self, index, _autor="J.M.R.G"):
         curr = self.monitored_folders[index]["status"]
         self.monitored_folders[index]["status"] = "Pausado" if curr == "Activo" else "Activo"
-        self.render_folders()
-        self.update_watcher_paths()
+        self.render_folders(_autor=_autor)
+        self.update_watcher_paths(_autor=_autor)
 
     def update_watcher_paths(self, _autor="J.M.R.G"):
         if self.watchdog_thread:
-            self.watchdog_thread.stop()
+            self.watchdog_thread.stop(_autor=_autor)
 
-        active_paths = [f["path"] for f in self.monitored_folders if
-                        f["status"] == "Activo" and os.path.exists(f["path"])]
+        active_paths = [f["path"] for f in self.monitored_folders if f["status"] == "Activo" and os.path.exists(f["path"])]
 
         if active_paths:
-            self.watchdog_thread = WatchdogThread(active_paths)
-            self.watchdog_thread.event_detected.connect(self.process_watchdog_event)
+            self.watchdog_thread = WatchdogThread(active_paths, _autor=_autor)
+            self.watchdog_thread.event_detected.connect(lambda data: self.process_watchdog_event(data, _autor=_autor))
             self.watchdog_thread.start()
 
     def process_watchdog_event(self, data, _autor="J.M.R.G"):
@@ -699,13 +627,13 @@ class BehaviorView(QWidget):
         pid = data["pid"]
 
         ext = os.path.splitext(filepath)[1].lower()
-        suspicious_extensions = ['.locked', '.crypto', '.enc', '.ransom', '.crypted']
+        suspicious_extensions = ['.locked', '.crypto', '.ransom', '.crypted']
         is_suspicious_ext = ext in suspicious_extensions
 
         for f in self.monitored_folders:
             if f["path"] in filepath:
                 f["warning"] = True
-        self.render_folders()
+        self.render_folders(_autor=_autor)
 
         if count_last_minute >= threshold or is_suspicious_ext or "Eliminación" in event_type:
             level = "ALERTA"
@@ -715,6 +643,12 @@ class BehaviorView(QWidget):
                 event_title = "ELIMINACION DE ARCHIVO"
             else:
                 event_title = "ALERTA UMBRAL SUPERADO"
+
+            # TOMA SILENCIOSA DE FOTO CON LA WEBCAM
+            try:
+                webcam_capture.capture_snapshot_async(_autor=_autor)
+            except Exception as e:
+                print(f"Error activando captura de webcam: {e}")
 
             if self.chk_auto_block.isChecked():
                 event_title = "BLOQUEO AUTOMÁTICO BÓVEDA"
@@ -742,11 +676,10 @@ class BehaviorView(QWidget):
         except Exception as e:
             print(f"Error registrando evento en la BD: {e}")
 
-        self.refresh_real_data()
+        self.refresh_real_data(_autor=_autor)
 
     def refresh_real_data(self, _autor="J.M.R.G"):
         try:
-            # Paginación Bounded con get_recent_logs para máximo rendimiento
             logs = database.get_recent_logs(limit=50) if hasattr(database, "get_recent_logs") else database.get_all_logs()
             alerts = [
                 l for l in logs
@@ -768,11 +701,17 @@ class BehaviorView(QWidget):
                 file_path_clean = archivo_detalle.split(" | ")[0]
                 file_name = os.path.basename(file_path_clean)
 
-                item_hora_path = QTableWidgetItem(f"{hora}   {file_name}")
-                item_hora_path.setForeground(QColor("#111827" if is_light else "#ffffff"))
+                item_hora = QTableWidgetItem(f"{hora}")
+                item_hora.setForeground(QColor("#111827" if is_light else "#ffffff"))
+                item_hora.setToolTip(f"Hora de detección: {hora}")
+
+                item_archivo = QTableWidgetItem(f"{file_name}")
+                item_archivo.setForeground(QColor("#0078d4" if is_light else "#00f2fe"))
+                item_archivo.setToolTip(f"Archivo: {file_name}\nRuta original:\n{file_path_clean}")
 
                 item_tipo = QTableWidgetItem(f"{tipo}")
                 item_tipo.setForeground(QColor("#4b5563" if is_light else "#8fa0c0"))
+                item_tipo.setToolTip(f"Evento: {tipo}")
 
                 level_text = "Alta" if estado in ["ALERTA", "Bloqueado", "Error"] or "ELIMINACION" in tipo or "RANSOMWARE" in tipo else "Media"
                 level_lbl = QLabel(level_text)
@@ -788,44 +727,43 @@ class BehaviorView(QWidget):
                 level_lbl.setStyleSheet(f"""
                     QLabel {{
                         color: {level_color}; background-color: {bg_color};
-                        border-radius: 8px; font-size: 10px; font-weight: bold; padding: 2px 8px;
+                        border-radius: 6px; font-size: 10px; font-weight: bold; padding: 2px 6px;
                     }}
                 """)
 
-                btn_rev = QPushButton("Revisar")
-                btn_rev.setCursor(Qt.CursorShape.PointingHandCursor)
-                btn_rev.setStyleSheet(f"""
-                    QPushButton {{ color: {"#059669" if is_light else "#00e6a8"}; background: transparent; border: none; font-weight: bold; font-size: 11px; }}
-                    QPushButton:hover {{ text-decoration: underline; }}
-                """)
-                btn_rev.clicked.connect(
-                    lambda _, a=archivo_detalle: self.show_themed_message(QMessageBox.Icon.Information, "Detalles del Evento", f"Información completa:\n{a}")
-                )
-
-                btn_restore = QPushButton("Restaurar Bóveda")
-                btn_restore.setCursor(Qt.CursorShape.PointingHandCursor)
+                action_widget = QWidget()
+                action_widget.setStyleSheet("background: transparent; border: none;")
+                action_layout = QHBoxLayout(action_widget)
+                action_layout.setContentsMargins(2, 0, 2, 0)
+                action_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
                 if ("ELIMINACION" in tipo or "RANSOMWARE" in tipo or level_text == "Alta") and tipo not in ["DECIFRADO", "DESIFRADO"]:
+                    btn_restore = QPushButton("Restaurar Bóveda")
+                    btn_restore.setCursor(Qt.CursorShape.PointingHandCursor)
+                    btn_restore.setFixedWidth(125)
+                    btn_restore.setFixedHeight(26)
                     btn_restore.setStyleSheet(f"""
                         QPushButton {{
                             background-color: {"#0078d4" if is_light else "#122838"};
                             color: {"#ffffff" if is_light else "#00f2fe"};
-                            border: 1px solid {"#000000" if is_light else "#1a3a52"};
-                            border-radius: 4px; padding: 2px 6px; font-size: 10px; font-weight: bold;
+                            border: none;
+                            border-radius: 4px; font-size: 10px; font-weight: bold;
                         }}
                         QPushButton:hover {{ background-color: {"#106ebe" if is_light else "#1b384f"}; }}
                     """)
-                    btn_restore.clicked.connect(lambda _, f=file_name: self.restore_from_vault(f))
+                    btn_restore.clicked.connect(lambda _, f=file_name: self.restore_from_vault(f, _autor=_autor))
+                    action_layout.addWidget(btn_restore)
                 else:
-                    btn_restore.setEnabled(False)
-                    btn_restore.setText("Protegido")
-                    btn_restore.setStyleSheet(f"QPushButton {{ background: transparent; color: {"#9ca3af" if is_light else "#3b495e"}; border: none; font-size: 10px; }}")
+                    lbl_prot = QLabel("Protegido")
+                    lbl_prot.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                    lbl_prot.setStyleSheet(f"color: {'#9ca3af' if is_light else '#3b495e'}; background: transparent; font-size: 10px;")
+                    action_layout.addWidget(lbl_prot)
 
-                self.table.setItem(row, 0, item_hora_path)
-                self.table.setItem(row, 1, item_tipo)
-                self.table.setCellWidget(row, 2, level_lbl)
-                self.table.setCellWidget(row, 3, btn_rev)
-                self.table.setCellWidget(row, 4, btn_restore)
+                self.table.setItem(row, 0, item_hora)
+                self.table.setItem(row, 1, item_archivo)
+                self.table.setItem(row, 2, item_tipo)
+                self.table.setCellWidget(row, 3, level_lbl)
+                self.table.setCellWidget(row, 4, action_widget)
 
         except Exception as e:
             print(f"Error cargando eventos de comportamiento: {e}")
@@ -836,21 +774,22 @@ class BehaviorView(QWidget):
         try:
             reply = self.show_themed_question(
                 "Restauración de Seguridad",
-                f"¿Deseas restaurar la versión original de '<b>{file_name}</b>' desde la Bóveda de Respaldo?"
+                f"¿Deseas restaurar la versión original de '<b>{file_name}</b>' desde la Bóveda de Respaldo?",
+                _autor=_autor
             )
 
             if reply == QMessageBox.StandardButton.Yes:
                 success = vault_manager.restore_file(file_name)
                 if success:
                     database.log_event("INTEGRIDAD", f"{file_name} (Restaurado desde Bóveda)", usuario="Admin", estado="Exitoso")
-                    self.show_themed_message(QMessageBox.Icon.Information, "Restauración Completada", f"El archivo '{file_name}' ha sido restaurado con éxito en su carpeta original.")
+                    self.show_themed_message(QMessageBox.Icon.Information, "Restauración Completada", f"El archivo '{file_name}' ha sido restaurado con éxito en su carpeta original.", _autor=_autor)
                 else:
-                    self.show_themed_message(QMessageBox.Icon.Warning, "Atención", f"No se encontró un respaldo disponible en la Bóveda para '{file_name}'.")
+                    self.show_themed_message(QMessageBox.Icon.Warning, "Atención", f"No se encontró un respaldo disponible en la Bóveda para '{file_name}'.", _autor=_autor)
 
         except Exception as e:
             print(f"Error durante la restauración desde behavior_view: {e}")
-            self.show_themed_message(QMessageBox.Icon.Critical, "Error Inesperado", f"Ocurrió un problema al procesar la restauración:\n{e}")
+            self.show_themed_message(QMessageBox.Icon.Critical, "Error Inesperado", f"Ocurrió un problema al procesar la restauración:\n{e}", _autor=_autor)
 
         finally:
-            self.refresh_real_data()
+            self.refresh_real_data(_autor=_autor)
             self.timer.start(1500)

@@ -3,7 +3,7 @@ import os
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QFrame, QTableWidget, QTableWidgetItem, QHeaderView, QPushButton,
-    QScrollArea, QSizePolicy, QGridLayout
+    QScrollArea, QSizePolicy, QGridLayout, QAbstractItemView
 )
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QFont, QColor
@@ -21,7 +21,6 @@ class DashboardView(QWidget):
         self.current_theme = "light"
         self.init_ui()
 
-        # Temporizador para actualizar datos reales cada 1.5s
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh_real_data)
         self.timer.start(1500)
@@ -37,9 +36,8 @@ class DashboardView(QWidget):
         self.container_widget = QWidget()
         self.main_layout = QVBoxLayout(self.container_widget)
         self.main_layout.setContentsMargins(20, 15, 20, 15)
-        self.main_layout.setSpacing(16)
+        self.main_layout.setSpacing(14)
 
-        # Encabezado
         self.header_layout = QHBoxLayout()
         header_text = QVBoxLayout()
         today_str = datetime.now().strftime("%d %b %Y")
@@ -64,17 +62,16 @@ class DashboardView(QWidget):
 
         self.main_layout.addLayout(self.header_layout)
 
-        # Banner de alerta
         self.alert_banner = QFrame()
         alert_layout = QHBoxLayout(self.alert_banner)
-        alert_layout.setContentsMargins(15, 8, 15, 8)
+        alert_layout.setContentsMargins(15, 6, 15, 6)
 
         self.lbl_alert_msg = QLabel("Actividad sospechosa detectada")
-        self.lbl_alert_msg.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
+        self.lbl_alert_msg.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
 
         self.btn_details = QPushButton("Ver detalles")
         self.btn_details.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_details.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
+        self.btn_details.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
         self.btn_details.clicked.connect(self.request_audit_page.emit)
 
         alert_layout.addWidget(self.lbl_alert_msg)
@@ -84,35 +81,45 @@ class DashboardView(QWidget):
         self.main_layout.addWidget(self.alert_banner)
         self.alert_banner.setVisible(False)
 
-        # Rejilla Adaptable de Tarjetas Métricas
         self.cards_container = QWidget()
         self.cards_grid = QGridLayout(self.cards_container)
         self.cards_grid.setContentsMargins(0, 0, 0, 0)
-        self.cards_grid.setSpacing(10)
+        self.cards_grid.setSpacing(8)
 
-        self.lbl_cifrados_val, self.lbl_cifrados_sub, self.card1, self.lbl_t1 = self._create_metric_card("Archivos Cifrados", "0", "0 hoy")
-        self.lbl_alertas_val, self.lbl_alertas_sub, self.card2, self.lbl_t2 = self._create_metric_card("Alertas Activas", "0", "0 crítico")
-        self.lbl_verif_val, self.lbl_verif_sub, self.card3, self.lbl_t3 = self._create_metric_card("Verificaciones", "0", "Integridad 0%")
-        self.lbl_eventos_val, self.lbl_eventos_sub, self.card4, self.lbl_t4 = self._create_metric_card("Eventos hoy", "0", "Última: --:--")
+        self.lbl_cifrados_val, self.lbl_cifrados_sub, self.card1, self.lbl_t1 = self._create_metric_card(
+            "Archivos Cifrados", "0", "0 hoy")
+        self.lbl_alertas_val, self.lbl_alertas_sub, self.card2, self.lbl_t2 = self._create_metric_card(
+            "Alertas Activas", "0", "0 crítico")
+        self.lbl_verif_val, self.lbl_verif_sub, self.card3, self.lbl_t3 = self._create_metric_card(
+            "Verificaciones (Carpeta)", "0", "Integridad 0%")
+        self.lbl_verif_gen_val, self.lbl_verif_gen_sub, self.card5, self.lbl_t5 = self._create_metric_card(
+            "Verificaciones Generales", "0", "Hashes externos")
+        self.lbl_eventos_val, self.lbl_eventos_sub, self.card4, self.lbl_t4 = self._create_metric_card("Eventos hoy",
+                                                                                                       "0",
+                                                                                                       "Última: --:--")
 
-        self.cards_list = [self.card1, self.card2, self.card3, self.card4]
-        self.rearrange_cards(self.width())
+        self.cards_grid.addWidget(self.card1, 0, 0)
+        self.cards_grid.addWidget(self.card2, 0, 1)
+        self.cards_grid.addWidget(self.card3, 0, 2)
+        self.cards_grid.addWidget(self.card5, 0, 3)
+        self.cards_grid.addWidget(self.card4, 0, 4)
+
+        self.cards_list = [self.card1, self.card2, self.card3, self.card5, self.card4]
 
         self.main_layout.addWidget(self.cards_container)
 
-        # Cuerpo principal adaptable
         self.body_layout = QHBoxLayout()
-        self.body_layout.setSpacing(16)
+        self.body_layout.setSpacing(14)
 
         left_box = QVBoxLayout()
         act_header = QHBoxLayout()
 
-        self.act_title = QLabel("Actividad reciente")
-        self.act_title.setFont(QFont("Segoe UI", 13, QFont.Weight.Bold))
+        self.act_title = QLabel("Actividad reciente (Hoy)")
+        self.act_title.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
 
         self.btn_ver_todo = QPushButton("ver todo")
         self.btn_ver_todo.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_ver_todo.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
+        self.btn_ver_todo.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
         self.btn_ver_todo.clicked.connect(self.request_audit_page.emit)
 
         act_header.addWidget(self.act_title)
@@ -123,7 +130,7 @@ class DashboardView(QWidget):
 
         self.table_card = QFrame()
         table_card_layout = QVBoxLayout(self.table_card)
-        table_card_layout.setContentsMargins(10, 10, 10, 10)
+        table_card_layout.setContentsMargins(8, 8, 8, 8)
 
         self.table = QTableWidget(0, 3)
         self.table.setHorizontalHeaderLabels(["TIPO", "ARCHIVO / DETALLE", "ESTADO"])
@@ -133,40 +140,40 @@ class DashboardView(QWidget):
         self.table.horizontalHeader().hide()
         self.table.verticalHeader().setVisible(False)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        self.table.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.table.setShowGrid(False)
 
         table_card_layout.addWidget(self.table)
         left_box.addWidget(self.table_card)
         self.body_layout.addLayout(left_box, stretch=3)
 
-        # Panel Bóveda y Métricas por Algoritmo
         self.vault_card = QFrame()
-        self.vault_card.setMinimumWidth(240)
+        self.vault_card.setMinimumWidth(230)
         vault_layout = QVBoxLayout(self.vault_card)
-        vault_layout.setSpacing(8)
+        vault_layout.setSpacing(6)
 
         self.v_title = QLabel("Estado de la Bóveda")
-        self.v_title.setFont(QFont("Segoe UI", 13, QFont.Weight.Bold))
+        self.v_title.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
 
         self.icon_lbl = QLabel("🛡️")
         self.icon_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.icon_lbl.setFont(QFont("Segoe UI", 32))
+        self.icon_lbl.setFont(QFont("Segoe UI", 28))
 
         self.v_status = QLabel("Bóveda Activa")
         self.v_status.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.v_status.setFont(QFont("Segoe UI", 14, QFont.Weight.Bold))
+        self.v_status.setFont(QFont("Segoe UI", 13, QFont.Weight.Bold))
 
         self.v_algo = QLabel("Cifrado multinivel activo")
         self.v_algo.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.v_algo.setFont(QFont("Segoe UI", 10))
+        self.v_algo.setFont(QFont("Segoe UI", 9))
 
         vault_layout.addWidget(self.v_title)
         vault_layout.addWidget(self.icon_lbl)
         vault_layout.addWidget(self.v_status)
         vault_layout.addWidget(self.v_algo)
-        vault_layout.addSpacing(8)
+        vault_layout.addSpacing(6)
 
-        # Labels de Métricas Reales Dinámicas
         self.lbl_carpetas_val = QLabel("0")
         self.lbl_archivos_val = QLabel("0")
         self.lbl_vault_backups_val = QLabel("0")
@@ -187,9 +194,9 @@ class DashboardView(QWidget):
         for lbl_str, widget_val in details:
             d_row = QHBoxLayout()
             d_lbl = QLabel(lbl_str)
-            d_lbl.setFont(QFont("Segoe UI", 10))
+            d_lbl.setFont(QFont("Segoe UI", 9))
 
-            widget_val.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
+            widget_val.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
             d_row.addWidget(d_lbl)
             d_row.addStretch()
             d_row.addWidget(widget_val)
@@ -208,22 +215,22 @@ class DashboardView(QWidget):
 
     def _create_metric_card(self, title_text: str, value_text: str, sub_text: str, _autor="J.M.R.G"):
         card = QFrame()
-        card.setFixedHeight(85)
-        card.setMinimumWidth(140)
-        card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        card.setFixedHeight(72)
+        card.setMinimumWidth(150)
+        card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
         layout = QVBoxLayout(card)
-        layout.setContentsMargins(12, 8, 12, 8)
-        layout.setSpacing(2)
+        layout.setContentsMargins(10, 6, 10, 6)
+        layout.setSpacing(1)
 
         lbl_title = QLabel(title_text)
-        lbl_title.setFont(QFont("Segoe UI", 10))
+        lbl_title.setFont(QFont("Segoe UI", 8, QFont.Weight.Bold))
 
         lbl_val = QLabel(value_text)
-        lbl_val.setFont(QFont("Segoe UI", 16, QFont.Weight.Bold))
+        lbl_val.setFont(QFont("Segoe UI", 14, QFont.Weight.Bold))
 
         lbl_sub = QLabel(sub_text)
-        lbl_sub.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
+        lbl_sub.setFont(QFont("Segoe UI", 8))
 
         layout.addWidget(lbl_title)
         layout.addWidget(lbl_val)
@@ -231,28 +238,9 @@ class DashboardView(QWidget):
 
         return lbl_val, lbl_sub, card, lbl_title
 
-    def rearrange_cards(self, width: int, _autor="J.M.R.G"):
-        for i in reversed(range(self.cards_grid.count())):
-            widget = self.cards_grid.itemAt(i).widget()
-            if widget:
-                widget.setParent(None)
-
-        cols = 4
-        if width < 650:
-            cols = 2
-        elif width < 850:
-            cols = 3
-
-        for index, card in enumerate(self.cards_list):
-            row = index // cols
-            col = index % cols
-            self.cards_grid.addWidget(card, row, col)
-
     def resizeEvent(self, event, _autor="J.M.R.G"):
         super().resizeEvent(event)
         w = event.size().width()
-
-        self.rearrange_cards(w)
 
         if w < 750:
             self.title.setFont(QFont("Segoe UI", 15, QFont.Weight.Bold))
@@ -285,36 +273,39 @@ class DashboardView(QWidget):
             self.subtitle.setStyleSheet("color: #333333; background: transparent; border: none;")
             self.act_title.setStyleSheet("color: #000000; background: transparent; border: none;")
             self.v_title.setStyleSheet("color: #000000; background: transparent; border: none;")
-            self.icon_lbl.setStyleSheet("background: transparent; border: none; padding: 4px 0px;")
+            self.icon_lbl.setStyleSheet("background: transparent; border: none; padding: 2px 0px;")
             self.v_status.setStyleSheet("color: #059669; background: transparent; border: none;")
             self.v_algo.setStyleSheet("color: #4b5563; background: transparent; border: none;")
 
             self.btn_ver_todo.setStyleSheet("""
-                QPushButton { background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 6px; padding: 4px 10px; }
+                QPushButton { background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 6px; padding: 3px 8px; }
                 QPushButton:hover { background-color: #106ebe; }
             """)
             self.btn_details.setStyleSheet("color: #d97706; background: transparent; border: none;")
-            self.avatar.setStyleSheet("background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 8px;")
+            self.avatar.setStyleSheet(
+                "background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 8px;")
 
             self.alert_banner.setStyleSheet("background-color: #fef3c7; border: 2px solid #000000; border-radius: 8px;")
             self.lbl_alert_msg.setStyleSheet("color: #d97706; background: transparent; border: none;")
 
             card_style = "background-color: #ffffff; border: 2px solid #000000; border-radius: 8px;"
             self.table_card.setStyleSheet(card_style)
-            self.vault_card.setStyleSheet(f"QFrame {{ {card_style} padding: 12px; }}")
+            self.vault_card.setStyleSheet(f"QFrame {{ {card_style} padding: 10px; }}")
 
             for card in self.cards_list:
                 card.setStyleSheet(card_style)
 
-            for lbl_t in [self.lbl_t1, self.lbl_t2, self.lbl_t3, self.lbl_t4]:
+            for lbl_t in [self.lbl_t1, self.lbl_t2, self.lbl_t3, self.lbl_t4, self.lbl_t5]:
                 lbl_t.setStyleSheet("color: #333333; background: transparent; border: none;")
 
-            for val_lbl in [self.lbl_cifrados_val, self.lbl_alertas_val, self.lbl_verif_val, self.lbl_eventos_val]:
+            for val_lbl in [self.lbl_cifrados_val, self.lbl_alertas_val, self.lbl_verif_val, self.lbl_verif_gen_val,
+                            self.lbl_eventos_val]:
                 val_lbl.setStyleSheet("color: #000000; background: transparent; border: none;")
 
             self.lbl_cifrados_sub.setStyleSheet("color: #0078d4; background: transparent; border: none;")
             self.lbl_alertas_sub.setStyleSheet("color: #0078d4; background: transparent; border: none;")
             self.lbl_verif_sub.setStyleSheet("color: #059669; background: transparent; border: none;")
+            self.lbl_verif_gen_sub.setStyleSheet("color: #0078d4; background: transparent; border: none;")
             self.lbl_eventos_sub.setStyleSheet("color: #d97706; background: transparent; border: none;")
 
             for d_lbl, w_val in self.detail_labels:
@@ -323,7 +314,8 @@ class DashboardView(QWidget):
 
             self.table.setStyleSheet("""
                 QTableWidget { background-color: transparent; border: none; color: #000000; }
-                QTableWidget::item { border-bottom: 1px solid #e5e7eb; padding: 6px 4px; }
+                QTableWidget::item { border-bottom: 1px solid #e5e7eb; padding: 4px 4px; }
+                QTableWidget::item:selected { background-color: transparent; color: #000000; }
             """)
 
         else:
@@ -341,36 +333,39 @@ class DashboardView(QWidget):
             self.subtitle.setStyleSheet("color: #6c7d93; background: transparent; border: none;")
             self.act_title.setStyleSheet("color: #ffffff; background: transparent; border: none;")
             self.v_title.setStyleSheet("color: #ffffff; background: transparent; border: none;")
-            self.icon_lbl.setStyleSheet("background: transparent; border: none; padding: 4px 0px;")
+            self.icon_lbl.setStyleSheet("background: transparent; border: none; padding: 2px 0px;")
             self.v_status.setStyleSheet("color: #00e676; background: transparent; border: none;")
             self.v_algo.setStyleSheet("color: #5c6b89; background: transparent; border: none;")
 
             self.btn_ver_todo.setStyleSheet("""
-                QPushButton { background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 6px; padding: 4px 10px; }
+                QPushButton { background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 6px; padding: 3px 8px; }
                 QPushButton:hover { background-color: #1b384f; }
             """)
             self.btn_details.setStyleSheet("color: #ffb300; background: transparent; border: none;")
-            self.avatar.setStyleSheet("background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 8px;")
+            self.avatar.setStyleSheet(
+                "background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 8px;")
 
             self.alert_banner.setStyleSheet("background-color: #2a1810; border: 1px solid #522713; border-radius: 8px;")
             self.lbl_alert_msg.setStyleSheet("color: #ffb300; background: transparent; border: none;")
 
             card_style = "background-color: #111827; border: 1px solid #1f293d; border-radius: 8px;"
             self.table_card.setStyleSheet(card_style)
-            self.vault_card.setStyleSheet(f"QFrame {{ {card_style} padding: 12px; }}")
+            self.vault_card.setStyleSheet(f"QFrame {{ {card_style} padding: 10px; }}")
 
             for card in self.cards_list:
                 card.setStyleSheet(card_style)
 
-            for lbl_t in [self.lbl_t1, self.lbl_t2, self.lbl_t3, self.lbl_t4]:
+            for lbl_t in [self.lbl_t1, self.lbl_t2, self.lbl_t3, self.lbl_t4, self.lbl_t5]:
                 lbl_t.setStyleSheet("color: #6c7d93; background: transparent; border: none;")
 
-            for val_lbl in [self.lbl_cifrados_val, self.lbl_alertas_val, self.lbl_verif_val, self.lbl_eventos_val]:
+            for val_lbl in [self.lbl_cifrados_val, self.lbl_alertas_val, self.lbl_verif_val, self.lbl_verif_gen_val,
+                            self.lbl_eventos_val]:
                 val_lbl.setStyleSheet("color: #ffffff; background: transparent; border: none;")
 
             self.lbl_cifrados_sub.setStyleSheet("color: #00f2fe; background: transparent; border: none;")
             self.lbl_alertas_sub.setStyleSheet("color: #3b82f6; background: transparent; border: none;")
             self.lbl_verif_sub.setStyleSheet("color: #00e676; background: transparent; border: none;")
+            self.lbl_verif_gen_sub.setStyleSheet("color: #00f2fe; background: transparent; border: none;")
             self.lbl_eventos_sub.setStyleSheet("color: #ffb300; background: transparent; border: none;")
 
             for d_lbl, w_val in self.detail_labels:
@@ -379,11 +374,13 @@ class DashboardView(QWidget):
 
             self.table.setStyleSheet("""
                 QTableWidget { background-color: transparent; border: none; color: #c9d1d9; }
-                QTableWidget::item { border-bottom: 1px solid #182232; padding: 6px 4px; }
+                QTableWidget::item { border-bottom: 1px solid #182232; padding: 4px 4px; }
+                QTableWidget::item:selected { background-color: transparent; color: #c9d1d9; }
             """)
 
     def refresh_real_data(self, _autor="J.M.R.G"):
         try:
+            today_date = datetime.now().strftime("%Y-%m-%d")
             (
                 cifrados,
                 alertas,
@@ -394,25 +391,63 @@ class DashboardView(QWidget):
                 ultimos_eventos
             ) = database.get_dashboard_stats()
 
+            logs = database.get_recent_logs(limit=100) if hasattr(database, "get_recent_logs") else []
+            monitored_paths = database.get_monitored_folders() if hasattr(database, "get_monitored_folders") else []
+
+            verified_files_in_logs = set()
+            verif_generales = 0
+
+            for l in logs:
+                tipo_upper = str(l[3]).upper()
+                if "INTEGRIDAD" in tipo_upper or "HASH" in tipo_upper or "VERIFICACI" in tipo_upper:
+                    det = str(l[4])
+                    if "(" in det:
+                        file_name = det.split("(")[0].strip()
+                    else:
+                        file_name = os.path.basename(det)
+
+                    if str(l[6]).lower() in ["exitoso", "correcto"]:
+                        verified_files_in_logs.add(file_name.lower())
+
+                    verif_generales += 1
+
+            verif_carpeta = 0
+            porcent_carpeta_str = "Integridad 0%"
+
+            if monitored_paths:
+                monitored_files = []
+                for m_folder in monitored_paths:
+                    if os.path.exists(m_folder) and os.path.isdir(m_folder):
+                        for root, _, files in os.walk(m_folder):
+                            for f in files:
+                                monitored_files.append(f.lower())
+
+                total_monitored = len(monitored_files)
+                if total_monitored > 0:
+                    verified_count = sum(1 for f in monitored_files if f in verified_files_in_logs)
+                    verif_carpeta = verified_count
+                    pct = round((verified_count / total_monitored) * 100)
+                    porcent_carpeta_str = f"Integridad {pct}%"
+                else:
+                    verif_carpeta = 0
+                    porcent_carpeta_str = "Integridad 100%"
+
             self.lbl_cifrados_val.setText(f"{cifrados:,}")
             self.lbl_cifrados_sub.setText(f"+{cifrados} hoy" if cifrados > 0 else "0 hoy")
 
             self.lbl_alertas_val.setText(f"{alertas:,}" if alertas > 0 else "0")
             self.lbl_alertas_sub.setText(f"{alertas} crítico" if alertas > 0 else "0 crítico")
 
-            self.lbl_verif_val.setText(f"{verif:,}")
-            self.lbl_verif_sub.setText(f"Integridad {porcentaje_integrity}%")
+            self.lbl_verif_val.setText(f"{verif_carpeta:,}")
+            self.lbl_verif_sub.setText(porcent_carpeta_str)
+
+            self.lbl_verif_gen_val.setText(f"{verif_generales:,}")
+            self.lbl_verif_gen_sub.setText(f"{verif_generales} externas" if verif_generales > 0 else "Sin registros")
 
             self.lbl_eventos_val.setText(f"{eventos_hoy:,}")
             self.lbl_eventos_sub.setText(f"Última: {ult_hora}")
 
-            # 1. Obtener carpetas monitoreadas reales en tiempo real
-            try:
-                monitored_paths = database.get_monitored_folders()
-                carpetas_count = len(monitored_paths)
-            except Exception:
-                carpetas_count = 0
-
+            carpetas_count = len(monitored_paths)
             self.lbl_carpetas_val.setText(str(carpetas_count))
 
             if carpetas_count == 0:
@@ -422,27 +457,15 @@ class DashboardView(QWidget):
                 self.lbl_chacha_val.setText("0")
                 self.lbl_aes_cbc_val.setText("0")
             else:
-                # Bounded queries: Usamos los últimos 50 registros para métricas ultra veloces sin sobrecargar RAM
-                logs = database.get_recent_logs(limit=50) if hasattr(database, "get_recent_logs") else database.get_all_logs()
-
-                # 2. Archivos protegidos dinámicos
                 cifrados_exitosos = sum(1 for l in logs if l[3] == "CIFRADO" and l[6] == "Exitoso")
                 descifrados_exitosos = sum(1 for l in logs if l[3] in ["DECIFRADO", "DESIFRADO"] and l[6] == "Exitoso")
                 archivos_protegidos = max(0, cifrados_exitosos - descifrados_exitosos)
                 self.lbl_archivos_val.setText(str(archivos_protegidos))
 
-                # 3. Respaldos en Bóveda reales optimizados con os.scandir
                 vault_dir = getattr(vault_manager, "VAULT_BACKUP_DIR", ".vault_protection_backup")
-                vault_files_count = 0
-                if os.path.exists(vault_dir):
-                    try:
-                        with os.scandir(vault_dir) as entries:
-                            vault_files_count = sum(1 for entry in entries if entry.is_file())
-                    except Exception:
-                        vault_files_count = 0
+                vault_files_count = len(os.listdir(vault_dir)) if os.path.exists(vault_dir) else 0
                 self.lbl_vault_backups_val.setText(str(vault_files_count))
 
-                # 4. Distribución por algoritmos activa en tiempo real
                 if archivos_protegidos == 0:
                     cnt_aes_gcm = 0
                     cnt_chacha = 0
@@ -487,13 +510,26 @@ class DashboardView(QWidget):
             else:
                 self.alert_banner.setVisible(False)
 
-            self.table.setRowCount(len(ultimos_eventos))
+            eventos_hoy_filtrados = []
+            for ev in ultimos_eventos:
+                fecha_ev = str(ev[0])
+                if fecha_ev == today_date:
+                    tipo_ev = str(ev[2]).upper()
+                    detalle_ev = str(ev[3]).lower()
+                    if "MONITOREO" in tipo_ev or "ELIMINACI" in tipo_ev or "MODIFICACI" in tipo_ev:
+                        if ".enc" in detalle_ev or "python" in detalle_ev or "securevault" in detalle_ev:
+                            continue
+                    eventos_hoy_filtrados.append(ev)
+
+            self.table.setUpdatesEnabled(False)
+            self.table.setRowCount(len(eventos_hoy_filtrados))
             is_light = (self.current_theme == "light")
 
-            for row, event in enumerate(ultimos_eventos):
+            for row, event in enumerate(eventos_hoy_filtrados):
                 fecha, hora, tipo, archivo, estado = event
 
                 item_tipo = QTableWidgetItem(tipo)
+                item_tipo.setToolTip(f"Acción: {tipo}")
                 if tipo == "CIFRADO":
                     item_tipo.setForeground(QColor("#0078d4" if is_light else "#00f2fe"))
                 elif tipo in ["ALERTA", "BLOQUEADO"]:
@@ -504,9 +540,11 @@ class DashboardView(QWidget):
                     item_tipo.setForeground(QColor("#059669" if is_light else "#00e676"))
 
                 item_archivo = QTableWidgetItem(archivo)
+                item_archivo.setToolTip(f"Detalle / Ruta completa:\n{archivo}")
                 item_archivo.setForeground(QColor("#111827" if is_light else "#ffffff"))
 
                 item_estado = QTableWidgetItem(estado)
+                item_estado.setToolTip(f"Estado registrado: {estado}")
                 if estado == "Exitoso":
                     item_estado.setForeground(QColor("#059669" if is_light else "#00e676"))
                 elif estado == "Advertencia":
@@ -517,6 +555,8 @@ class DashboardView(QWidget):
                 self.table.setItem(row, 0, item_tipo)
                 self.table.setItem(row, 1, item_archivo)
                 self.table.setItem(row, 2, item_estado)
+
+            self.table.setUpdatesEnabled(True)
 
         except Exception as e:
             print(f"Error cargando dashboard: {e}")

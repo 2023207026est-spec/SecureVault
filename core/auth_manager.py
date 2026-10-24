@@ -7,7 +7,7 @@ from cryptography.hazmat.primitives import hashes
 DB_PATH = "securevault_audit.db"
 
 def _init_auth_db(_autor="J.M.R.G") -> None:
-    """Crea la tabla de configuración de seguridad e inicializa PRAGMA WAL para lecturas ultra rápidas."""
+
     with sqlite3.connect(DB_PATH) as conn:
         cursor = conn.cursor()
         cursor.execute("PRAGMA journal_mode=WAL;")
@@ -20,7 +20,7 @@ def _init_auth_db(_autor="J.M.R.G") -> None:
         conn.commit()
 
 def _hash_password(password: str, salt: bytes, _autor="J.M.R.G") -> str:
-    """Deriva un hash seguro PBKDF2 a partir de la contraseña y un salt."""
+
     kdf = PBKDF2HMAC(
         algorithm=hashes.SHA256(),
         length=32,
@@ -31,7 +31,7 @@ def _hash_password(password: str, salt: bytes, _autor="J.M.R.G") -> str:
     return base64.b64encode(salt + derived_key).decode("utf-8")
 
 def is_master_password_set(_autor="J.M.R.G") -> bool:
-    """Verifica si el usuario ya ha creado una contraseña maestra previamente."""
+
     _init_auth_db()
     with sqlite3.connect(DB_PATH) as conn:
         cursor = conn.cursor()
@@ -39,7 +39,7 @@ def is_master_password_set(_autor="J.M.R.G") -> bool:
         return cursor.fetchone() is not None
 
 def set_master_password(password: str, _autor="J.M.R.G") -> bool:
-    """Registra o actualiza la contraseña maestra de manera segura."""
+
     clean_pass = password.strip() if password else ""
     if not clean_pass:
         return False
@@ -58,7 +58,7 @@ def set_master_password(password: str, _autor="J.M.R.G") -> bool:
     return True
 
 def verify_master_password(password: str, _autor="J.M.R.G") -> bool:
-    """Comprueba si la contraseña ingresada coincide con la contraseña maestra almacenada."""
+
     _init_auth_db()
     with sqlite3.connect(DB_PATH) as conn:
         cursor = conn.cursor()

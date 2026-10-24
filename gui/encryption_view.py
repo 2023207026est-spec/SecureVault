@@ -23,8 +23,6 @@ from core import file_protector
 
 
 class DropZoneFrame(QFrame):
-    """Área para hacer clic o arrastrar archivos (Drag & Drop) con soporte Multi-Archivo."""
-
     def __init__(self, parent_view, _autor="J.M.R.G"):
         super().__init__()
         self.parent_view = parent_view
@@ -90,7 +88,6 @@ class EncryptionView(QWidget):
         self.main_layout.setContentsMargins(20, 15, 20, 15)
         self.main_layout.setSpacing(16)
 
-        # Encabezado
         self.header_layout = QHBoxLayout()
         header_text = QVBoxLayout()
 
@@ -114,7 +111,6 @@ class EncryptionView(QWidget):
 
         self.main_layout.addLayout(self.header_layout)
 
-        # Cuerpo principal
         self.body_layout = QHBoxLayout()
         self.body_layout.setSpacing(16)
 
@@ -150,7 +146,6 @@ class EncryptionView(QWidget):
         self.lbl_mode_sub.setFont(QFont("Segoe UI", 10))
         form_layout.addWidget(self.lbl_mode_sub)
 
-        # Botones de verificación de hash
         hash_btns_layout = QHBoxLayout()
         hash_btns_layout.setSpacing(8)
 
@@ -168,11 +163,9 @@ class EncryptionView(QWidget):
         hash_btns_layout.addWidget(self.btn_check_folder)
         form_layout.addLayout(hash_btns_layout)
 
-        # Drop Zone
         self.drop_zone = DropZoneFrame(self)
         form_layout.addWidget(self.drop_zone)
 
-        # Lista de archivos seleccionados
         list_header_layout = QHBoxLayout()
         self.lbl_selected_count = QLabel("Archivos seleccionados (0)")
         self.lbl_selected_count.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
@@ -206,7 +199,6 @@ class EncryptionView(QWidget):
         out_folder_layout.addWidget(self.btn_select_out)
         form_layout.addLayout(out_folder_layout)
 
-        # Algoritmo (Se oculta en modo DESCIFRAR)
         self.lbl_algo = QLabel("Algoritmo de cifrado")
         self.lbl_algo.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
         form_layout.addWidget(self.lbl_algo)
@@ -217,7 +209,6 @@ class EncryptionView(QWidget):
         self.combo_algo.setFont(QFont("Segoe UI", 11))
         form_layout.addWidget(self.combo_algo)
 
-        # Contraseña
         self.lbl_pass = QLabel("Contraseña de cifrado")
         self.lbl_pass.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
         form_layout.addWidget(self.lbl_pass)
@@ -241,7 +232,6 @@ class EncryptionView(QWidget):
 
         self.body_layout.addWidget(self.form_card, stretch=3)
 
-        # Panel lateral derecho (Historial)
         right_box = QVBoxLayout()
         side_header = QHBoxLayout()
         self.lbl_side_title = QLabel("Archivos Procesados")
@@ -281,6 +271,8 @@ class EncryptionView(QWidget):
         self.side_table.horizontalHeader().hide()
         self.side_table.verticalHeader().setVisible(False)
         self.side_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.side_table.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.side_table.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
         self.side_table.setShowGrid(False)
 
         side_card_layout.addWidget(self.side_table)
@@ -381,8 +373,28 @@ class EncryptionView(QWidget):
         self.load_history()
 
     def apply_theme_style(self, theme, _autor="J.M.R.G"):
+        tooltip_style = """
+            QToolTip {
+                background-color: #111827;
+                color: #ffffff;
+                border: 1px solid #374151;
+                border-radius: 4px;
+                padding: 6px 10px;
+                font-size: 11px;
+            }
+        """ if theme != "light" else """
+            QToolTip {
+                background-color: #ffffff;
+                color: #000000;
+                border: 1px solid #000000;
+                border-radius: 4px;
+                padding: 6px 10px;
+                font-size: 11px;
+            }
+        """
+
         if theme == "light":
-            self.setStyleSheet("background-color: #f3f4f6;")
+            self.setStyleSheet(f"background-color: #f3f4f6; {tooltip_style}")
             self.container_widget.setStyleSheet("background-color: transparent;")
 
             self.scroll_area.setStyleSheet("""
@@ -447,12 +459,14 @@ class EncryptionView(QWidget):
             """)
 
             self.side_table.setStyleSheet("""
-                QTableWidget { background-color: transparent; border: none; color: #000000; }
+                QTableWidget { background-color: transparent; border: none; color: #000000; outline: none; }
                 QTableWidget::item { border-bottom: 1px solid #e5e7eb; padding: 6px 4px; }
+                QTableWidget::item:selected { background-color: transparent; color: #000000; }
+                QTableWidget::item:hover { background-color: transparent; }
             """)
 
         else:
-            self.setStyleSheet("background-color: #0b0f17;")
+            self.setStyleSheet(f"background-color: #0b0f17; {tooltip_style}")
             self.container_widget.setStyleSheet("background-color: #0b0f17;")
 
             self.scroll_area.setStyleSheet("""
@@ -518,8 +532,10 @@ class EncryptionView(QWidget):
             """)
 
             self.side_table.setStyleSheet("""
-                QTableWidget { background-color: transparent; border: none; color: #c9d1d9; }
+                QTableWidget { background-color: transparent; border: none; color: #c9d1d9; outline: none; }
                 QTableWidget::item { border-bottom: 1px solid #182232; padding: 6px 4px; }
+                QTableWidget::item:selected { background-color: transparent; color: #c9d1d9; }
+                QTableWidget::item:hover { background-color: transparent; }
             """)
 
     def add_files_to_list(self, file_paths, _autor="J.M.R.G"):
@@ -664,7 +680,6 @@ class EncryptionView(QWidget):
         self._process_hashes_list(all_files, title=f"Verificación de Carpeta ({os.path.basename(folder_path)})")
 
     def _process_hashes_list(self, file_paths, title, _autor="J.M.R.G"):
-        summary = []
         try:
             try:
                 usuario_actual = os.getlogin()
@@ -672,13 +687,11 @@ class EncryptionView(QWidget):
                 usuario_actual = "Admin"
 
             count_ok = 0
-            is_light = (self.current_theme == "light")
 
             for path in file_paths:
                 if not os.path.isfile(path):
                     continue
 
-                # Optimización I/O: Lectura en bloques de 64 KB (65,536 bytes)
                 sha256_hash = hashlib.sha256()
                 with open(path, "rb") as f:
                     for byte_block in iter(lambda: f.read(65536), b""):
@@ -693,19 +706,14 @@ class EncryptionView(QWidget):
                     usuario=usuario_actual,
                     estado="Exitoso"
                 )
-
                 count_ok += 1
-                color_code = "#0078d4" if is_light else "#00f2fe"
-                if count_ok <= 15:
-                    summary.append(f"• <b>{file_name}</b>:<br><code style='color:{color_code};'>{file_hash}</code>")
 
             self.load_history()
 
-            extra_text = f"<br>... y {count_ok - 15} archivos más." if count_ok > 15 else ""
             self.show_themed_message(
                 QMessageBox.Icon.Information,
                 title,
-                f"Se procesaron <b>{count_ok}</b> archivo(s) con éxito:<br><br>" + "<br><br>".join(summary) + extra_text
+                f"Se procesaron <b>{count_ok:,}</b> archivo(s) correctamente con verificación Hash SHA-256."
             )
 
         except Exception as e:
@@ -807,7 +815,7 @@ class EncryptionView(QWidget):
             ct = chacha.encrypt(nonce, raw_data, None)
             return header + salt + nonce + ct
 
-        else:  # AES-128-CBC
+        else:
             header = b"A128"
             key128 = key[:16]
             iv = os.urandom(16)
@@ -904,7 +912,6 @@ class EncryptionView(QWidget):
                     with open(out_path, "wb") as f:
                         f.write(encrypted_data)
 
-                    # Aplicar protección antiborrado del SO al archivo .enc generado
                     file_protector.protect_encrypted_file(out_path)
 
                     if os.path.abspath(file_path) != os.path.abspath(out_path):
@@ -918,13 +925,12 @@ class EncryptionView(QWidget):
                                        estado="Exitoso")
                     success_count += 1
 
-                else:  # DESCIFRAR
+                else:
                     if not file_name.endswith(".enc"):
                         error_count += 1
                         database.log_event("DECIFRADO", file_name, usuario="Admin", estado="Error")
                         continue
 
-                    # Remover la protección del SO para permitir la lectura y posterior eliminación
                     file_protector.unprotect_file_for_app(file_path)
 
                     out_name = file_name[:-4]
@@ -974,7 +980,6 @@ class EncryptionView(QWidget):
 
     def load_history(self, _autor="J.M.R.G"):
         try:
-            # Paginación bounded optimizada para prevenir saturación de memoria
             logs = database.get_recent_logs(limit=25) if hasattr(database, "get_recent_logs") else database.get_all_logs()
             filter_type = "CIFRADO" if self.current_mode == "CIFRAR" else "DECIFRADO"
             filtered_logs = [log for log in logs if log[3] == filter_type or log[3] == "INTEGRIDAD"]
@@ -990,6 +995,7 @@ class EncryptionView(QWidget):
 
                 item_file = QTableWidgetItem(archivo)
                 item_file.setForeground(QColor("#111827" if is_light else "#ffffff"))
+                item_file.setToolTip(archivo)
 
                 if estado_bd in ["Exitoso", "Correcto"]:
                     texto_estado = "Cifrado Exitoso" if tipo == "CIFRADO" else (
@@ -1004,6 +1010,7 @@ class EncryptionView(QWidget):
 
                 item_estado = QTableWidgetItem(texto_estado)
                 item_estado.setForeground(color_estado)
+                item_estado.setToolTip(f"{archivo} - {texto_estado}")
 
                 self.side_table.setItem(row, 0, item_file)
                 self.side_table.setItem(row, 1, item_estado)

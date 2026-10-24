@@ -522,6 +522,10 @@
    'C:\\Users\\ASUS TUF '
    'GAMING\\AppData\\Local\\Programs\\Python\\Python312\\VCRUNTIME140_1.dll',
    'BINARY'),
+  ('_asyncio.pyd',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\AppData\\Local\\Programs\\Python\\Python312\\DLLs\\_asyncio.pyd',
+   'EXTENSION'),
   ('_bz2.pyd',
    'C:\\Users\\ASUS TUF '
    'GAMING\\AppData\\Local\\Programs\\Python\\Python312\\DLLs\\_bz2.pyd',
@@ -546,6 +550,14 @@
    'C:\\Users\\ASUS TUF '
    'GAMING\\AppData\\Local\\Programs\\Python\\Python312\\DLLs\\_lzma.pyd',
    'EXTENSION'),
+  ('_multiprocessing.pyd',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\AppData\\Local\\Programs\\Python\\Python312\\DLLs\\_multiprocessing.pyd',
+   'EXTENSION'),
+  ('_overlapped.pyd',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\AppData\\Local\\Programs\\Python\\Python312\\DLLs\\_overlapped.pyd',
+   'EXTENSION'),
   ('_queue.pyd',
    'C:\\Users\\ASUS TUF '
    'GAMING\\AppData\\Local\\Programs\\Python\\Python312\\DLLs\\_queue.pyd',
@@ -557,6 +569,10 @@
   ('_sqlite3.pyd',
    'C:\\Users\\ASUS TUF '
    'GAMING\\AppData\\Local\\Programs\\Python\\Python312\\DLLs\\_sqlite3.pyd',
+   'EXTENSION'),
+  ('_ssl.pyd',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\AppData\\Local\\Programs\\Python\\Python312\\DLLs\\_ssl.pyd',
    'EXTENSION'),
   ('_wmi.pyd',
    'C:\\Users\\ASUS TUF '
@@ -694,6 +710,10 @@
    'C:\\Users\\ASUS TUF '
    'GAMING\\AppData\\Local\\Programs\\MiKTeX\\miktex\\bin\\x64\\api-ms-win-crt-math-l1-1-0.dll',
    'BINARY'),
+  ('api-ms-win-crt-private-l1-1-0.dll',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\AppData\\Local\\Programs\\MiKTeX\\miktex\\bin\\x64\\api-ms-win-crt-private-l1-1-0.dll',
+   'BINARY'),
   ('api-ms-win-crt-process-l1-1-0.dll',
    'C:\\Users\\ASUS TUF '
    'GAMING\\AppData\\Local\\Programs\\MiKTeX\\miktex\\bin\\x64\\api-ms-win-crt-process-l1-1-0.dll',
@@ -718,48 +738,13 @@
    'C:\\Users\\ASUS TUF '
    'GAMING\\AppData\\Local\\Programs\\MiKTeX\\miktex\\bin\\x64\\api-ms-win-crt-utility-l1-1-0.dll',
    'BINARY'),
+  ('assets\\carpeta_escudo.ico',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\assets\\carpeta_escudo.ico',
+   'DATA'),
   ('base_library.zip',
    'C:\\Users\\ASUS TUF '
    'GAMING\\PycharmProjects\\SecurityPC\\build\\SecureVault\\base_library.zip',
-   'DATA'),
-  ('core\\__init__.py',
-   'C:\\Users\\ASUS TUF GAMING\\PycharmProjects\\SecurityPC\\core\\__init__.py',
-   'DATA'),
-  ('core\\__pycache__\\__init__.cpython-312.pyc',
-   'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\core\\__pycache__\\__init__.cpython-312.pyc',
-   'DATA'),
-  ('core\\__pycache__\\auth_manager.cpython-312.pyc',
-   'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\core\\__pycache__\\auth_manager.cpython-312.pyc',
-   'DATA'),
-  ('core\\__pycache__\\crypto_engine.cpython-312.pyc',
-   'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\core\\__pycache__\\crypto_engine.cpython-312.pyc',
-   'DATA'),
-  ('core\\__pycache__\\file_protector.cpython-312.pyc',
-   'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\core\\__pycache__\\file_protector.cpython-312.pyc',
-   'DATA'),
-  ('core\\__pycache__\\malware_detector.cpython-312.pyc',
-   'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\core\\__pycache__\\malware_detector.cpython-312.pyc',
-   'DATA'),
-  ('core\\auth_manager.py',
-   'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\core\\auth_manager.py',
-   'DATA'),
-  ('core\\crypto_engine.py',
-   'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\core\\crypto_engine.py',
-   'DATA'),
-  ('core\\file_protector.py',
-   'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\core\\file_protector.py',
-   'DATA'),
-  ('core\\malware_detector.py',
-   'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\core\\malware_detector.py',
    'DATA'),
   ('cryptography-50.0.2.dist-info\\INSTALLER',
    'C:\\Users\\ASUS TUF '
@@ -805,83 +790,57 @@
    'C:\\Users\\ASUS TUF '
    'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\cryptography\\hazmat\\bindings\\_rust.pyd',
    'EXTENSION'),
-  ('gui\\__init__.py',
-   'C:\\Users\\ASUS TUF GAMING\\PycharmProjects\\SecurityPC\\gui\\__init__.py',
-   'DATA'),
-  ('gui\\__pycache__\\__init__.cpython-312.pyc',
+  ('cv2\\__init__.py',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\gui\\__pycache__\\__init__.cpython-312.pyc',
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\cv2\\__init__.py',
    'DATA'),
-  ('gui\\__pycache__\\app_gui.cpython-312.pyc',
+  ('cv2\\config-3.py',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\gui\\__pycache__\\app_gui.cpython-312.pyc',
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\cv2\\config-3.py',
    'DATA'),
-  ('gui\\__pycache__\\audit_view.cpython-312.pyc',
+  ('cv2\\config.py',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\gui\\__pycache__\\audit_view.cpython-312.pyc',
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\cv2\\config.py',
    'DATA'),
-  ('gui\\__pycache__\\behavior_view.cpython-312.pyc',
+  ('cv2\\cv2.pyd',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\gui\\__pycache__\\behavior_view.cpython-312.pyc',
-   'DATA'),
-  ('gui\\__pycache__\\dashboard_view.cpython-312.pyc',
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\cv2\\cv2.pyd',
+   'EXTENSION'),
+  ('cv2\\data\\__init__.py',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\gui\\__pycache__\\dashboard_view.cpython-312.pyc',
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\cv2\\data\\__init__.py',
    'DATA'),
-  ('gui\\__pycache__\\encryption_view.cpython-312.pyc',
+  ('cv2\\load_config_py3.py',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\gui\\__pycache__\\encryption_view.cpython-312.pyc',
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\cv2\\load_config_py3.py',
    'DATA'),
-  ('gui\\__pycache__\\integrity_view.cpython-312.pyc',
+  ('cv2\\mat_wrapper\\__init__.py',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\gui\\__pycache__\\integrity_view.cpython-312.pyc',
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\cv2\\mat_wrapper\\__init__.py',
    'DATA'),
-  ('gui\\__pycache__\\login_window.cpython-312.pyc',
+  ('cv2\\misc\\__init__.py',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\gui\\__pycache__\\login_window.cpython-312.pyc',
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\cv2\\misc\\__init__.py',
    'DATA'),
-  ('gui\\__pycache__\\settings_view.cpython-312.pyc',
+  ('cv2\\misc\\version.py',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\gui\\__pycache__\\settings_view.cpython-312.pyc',
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\cv2\\misc\\version.py',
    'DATA'),
-  ('gui\\__pycache__\\threat_dialog.cpython-312.pyc',
+  ('cv2\\opencv_videoio_ffmpeg500_64.dll',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\gui\\__pycache__\\threat_dialog.cpython-312.pyc',
-   'DATA'),
-  ('gui\\app_gui.py',
-   'C:\\Users\\ASUS TUF GAMING\\PycharmProjects\\SecurityPC\\gui\\app_gui.py',
-   'DATA'),
-  ('gui\\audit_view.py',
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\cv2\\opencv_videoio_ffmpeg500_64.dll',
+   'BINARY'),
+  ('cv2\\typing\\__init__.py',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\gui\\audit_view.py',
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\cv2\\typing\\__init__.py',
    'DATA'),
-  ('gui\\behavior_view.py',
+  ('cv2\\utils\\__init__.py',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\gui\\behavior_view.py',
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\cv2\\utils\\__init__.py',
    'DATA'),
-  ('gui\\dashboard_view.py',
+  ('cv2\\version.py',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\gui\\dashboard_view.py',
-   'DATA'),
-  ('gui\\encryption_view.py',
-   'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\gui\\encryption_view.py',
-   'DATA'),
-  ('gui\\integrity_view.py',
-   'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\gui\\integrity_view.py',
-   'DATA'),
-  ('gui\\login_window.py',
-   'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\gui\\login_window.py',
-   'DATA'),
-  ('gui\\settings_view.py',
-   'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\gui\\settings_view.py',
-   'DATA'),
-  ('gui\\threat_dialog.py',
-   'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\gui\\threat_dialog.py',
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\cv2\\version.py',
    'DATA'),
   ('libcrypto-3.dll',
    'C:\\Users\\ASUS TUF '
@@ -891,9 +850,169 @@
    'C:\\Users\\ASUS TUF '
    'GAMING\\AppData\\Local\\Programs\\Python\\Python312\\DLLs\\libffi-8.dll',
    'BINARY'),
+  ('libssl-3.dll',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\AppData\\Local\\Programs\\Python\\Python312\\DLLs\\libssl-3.dll',
+   'BINARY'),
+  ('numpy-2.5.4.dist-info\\DELVEWHEEL',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy-2.5.4.dist-info\\DELVEWHEEL',
+   'DATA'),
+  ('numpy-2.5.4.dist-info\\INSTALLER',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy-2.5.4.dist-info\\INSTALLER',
+   'DATA'),
+  ('numpy-2.5.4.dist-info\\METADATA',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy-2.5.4.dist-info\\METADATA',
+   'DATA'),
+  ('numpy-2.5.4.dist-info\\RECORD',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy-2.5.4.dist-info\\RECORD',
+   'DATA'),
+  ('numpy-2.5.4.dist-info\\WHEEL',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy-2.5.4.dist-info\\WHEEL',
+   'DATA'),
+  ('numpy-2.5.4.dist-info\\entry_points.txt',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy-2.5.4.dist-info\\entry_points.txt',
+   'DATA'),
+  ('numpy-2.5.4.dist-info\\licenses\\LICENSE.txt',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy-2.5.4.dist-info\\licenses\\LICENSE.txt',
+   'DATA'),
+  ('numpy-2.5.4.dist-info\\licenses\\numpy\\_core\\include\\numpy\\libdivide\\LICENSE.txt',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy-2.5.4.dist-info\\licenses\\numpy\\_core\\include\\numpy\\libdivide\\LICENSE.txt',
+   'DATA'),
+  ('numpy-2.5.4.dist-info\\licenses\\numpy\\_core\\src\\common\\pythoncapi-compat\\COPYING',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy-2.5.4.dist-info\\licenses\\numpy\\_core\\src\\common\\pythoncapi-compat\\COPYING',
+   'DATA'),
+  ('numpy-2.5.4.dist-info\\licenses\\numpy\\_core\\src\\highway\\LICENSE',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy-2.5.4.dist-info\\licenses\\numpy\\_core\\src\\highway\\LICENSE',
+   'DATA'),
+  ('numpy-2.5.4.dist-info\\licenses\\numpy\\_core\\src\\multiarray\\dragon4_LICENSE.txt',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy-2.5.4.dist-info\\licenses\\numpy\\_core\\src\\multiarray\\dragon4_LICENSE.txt',
+   'DATA'),
+  ('numpy-2.5.4.dist-info\\licenses\\numpy\\_core\\src\\npysort\\x86-simd-sort\\LICENSE.md',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy-2.5.4.dist-info\\licenses\\numpy\\_core\\src\\npysort\\x86-simd-sort\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.5.4.dist-info\\licenses\\numpy\\_core\\src\\umath\\svml\\LICENSE',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy-2.5.4.dist-info\\licenses\\numpy\\_core\\src\\umath\\svml\\LICENSE',
+   'DATA'),
+  ('numpy-2.5.4.dist-info\\licenses\\numpy\\fft\\pocketfft\\LICENSE.md',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy-2.5.4.dist-info\\licenses\\numpy\\fft\\pocketfft\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.5.4.dist-info\\licenses\\numpy\\linalg\\lapack_lite\\LICENSE.txt',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy-2.5.4.dist-info\\licenses\\numpy\\linalg\\lapack_lite\\LICENSE.txt',
+   'DATA'),
+  ('numpy-2.5.4.dist-info\\licenses\\numpy\\ma\\LICENSE',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy-2.5.4.dist-info\\licenses\\numpy\\ma\\LICENSE',
+   'DATA'),
+  ('numpy-2.5.4.dist-info\\licenses\\numpy\\random\\LICENSE.md',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy-2.5.4.dist-info\\licenses\\numpy\\random\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.5.4.dist-info\\licenses\\numpy\\random\\src\\distributions\\LICENSE.md',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy-2.5.4.dist-info\\licenses\\numpy\\random\\src\\distributions\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.5.4.dist-info\\licenses\\numpy\\random\\src\\mt19937\\LICENSE.md',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy-2.5.4.dist-info\\licenses\\numpy\\random\\src\\mt19937\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.5.4.dist-info\\licenses\\numpy\\random\\src\\pcg64\\LICENSE.md',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy-2.5.4.dist-info\\licenses\\numpy\\random\\src\\pcg64\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.5.4.dist-info\\licenses\\numpy\\random\\src\\philox\\LICENSE.md',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy-2.5.4.dist-info\\licenses\\numpy\\random\\src\\philox\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.5.4.dist-info\\licenses\\numpy\\random\\src\\sfc64\\LICENSE.md',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy-2.5.4.dist-info\\licenses\\numpy\\random\\src\\sfc64\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.5.4.dist-info\\licenses\\numpy\\random\\src\\splitmix64\\LICENSE.md',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy-2.5.4.dist-info\\licenses\\numpy\\random\\src\\splitmix64\\LICENSE.md',
+   'DATA'),
+  ('numpy.libs\\libscipy_openblas64_-ed4f167a5330424524f45258e7ca2c8d.dll',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy.libs\\libscipy_openblas64_-ed4f167a5330424524f45258e7ca2c8d.dll',
+   'BINARY'),
+  ('numpy.libs\\msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy.libs\\msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll',
+   'BINARY'),
+  ('numpy\\_core\\_multiarray_tests.cp312-win_amd64.pyd',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy\\_core\\_multiarray_tests.cp312-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\_core\\_multiarray_umath.cp312-win_amd64.pyd',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy\\_core\\_multiarray_umath.cp312-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\fft\\_pocketfft_umath.cp312-win_amd64.pyd',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy\\fft\\_pocketfft_umath.cp312-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\linalg\\_umath_linalg.cp312-win_amd64.pyd',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy\\linalg\\_umath_linalg.cp312-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\random\\_bounded_integers.cp312-win_amd64.pyd',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy\\random\\_bounded_integers.cp312-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\random\\_common.cp312-win_amd64.pyd',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy\\random\\_common.cp312-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\random\\_generator.cp312-win_amd64.pyd',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy\\random\\_generator.cp312-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\random\\_mt19937.cp312-win_amd64.pyd',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy\\random\\_mt19937.cp312-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\random\\_pcg64.cp312-win_amd64.pyd',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy\\random\\_pcg64.cp312-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\random\\_philox.cp312-win_amd64.pyd',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy\\random\\_philox.cp312-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\random\\_sfc64.cp312-win_amd64.pyd',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy\\random\\_sfc64.cp312-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\random\\bit_generator.cp312-win_amd64.pyd',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy\\random\\bit_generator.cp312-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\random\\mtrand.cp312-win_amd64.pyd',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\numpy\\random\\mtrand.cp312-win_amd64.pyd',
+   'EXTENSION'),
   ('psutil\\_psutil_windows.pyd',
    'C:\\Users\\ASUS TUF '
    'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\psutil\\_psutil_windows.pyd',
+   'EXTENSION'),
+  ('pyexpat.pyd',
+   'C:\\Users\\ASUS TUF '
+   'GAMING\\AppData\\Local\\Programs\\Python\\Python312\\DLLs\\pyexpat.pyd',
    'EXTENSION'),
   ('python3.dll',
    'C:\\Users\\ASUS TUF '
