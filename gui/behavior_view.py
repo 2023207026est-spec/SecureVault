@@ -644,7 +644,6 @@ class BehaviorView(QWidget):
             else:
                 event_title = "ALERTA UMBRAL SUPERADO"
 
-            # TOMA SILENCIOSA DE FOTO CON LA WEBCAM
             try:
                 webcam_capture.capture_snapshot_async(_autor=_autor)
             except Exception as e:

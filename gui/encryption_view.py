@@ -255,13 +255,8 @@ class EncryptionView(QWidget):
         self.lbl_act = QLabel("ACTIVIDAD")
         self.lbl_act.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
 
-        self.btn_ver_todo = QPushButton("ver todo")
-        self.btn_ver_todo.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_ver_todo.setFont(QFont("Segoe UI", 9))
-
         sub_act_header.addWidget(self.lbl_act)
         sub_act_header.addStretch()
-        sub_act_header.addWidget(self.btn_ver_todo)
 
         side_card_layout.addLayout(sub_act_header)
 
@@ -441,7 +436,6 @@ class EncryptionView(QWidget):
                 QPushButton { background-color: #ffffff; color: #000000; border: 2px solid #000000; border-radius: 4px; padding: 2px 8px; }
                 QPushButton:hover { background-color: #e5e7eb; }
             """)
-            self.btn_ver_todo.setStyleSheet("color: #0078d4; background: transparent; border: none;")
 
             self.file_list_widget.setStyleSheet("""
                 QListWidget { background-color: #ffffff; border: 2px solid #000000; border-radius: 6px; color: #000000; }
@@ -514,7 +508,6 @@ class EncryptionView(QWidget):
                 QPushButton { background-color: #142334; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 4px; padding: 2px 8px; }
                 QPushButton:hover { background-color: #1b384f; }
             """)
-            self.btn_ver_todo.setStyleSheet("color: #5c6b89; background: transparent; border: none;")
 
             self.file_list_widget.setStyleSheet("""
                 QListWidget { background-color: #0b111e; border: 1px solid #1f293d; border-radius: 6px; color: #c9d1d9; }

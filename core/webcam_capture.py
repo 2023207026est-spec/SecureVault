@@ -4,10 +4,20 @@ import threading
 import cv2
 
 
-def _take_photo_worker(output_dir="evidence", _autor="J.M.R.G"):
+def get_evidence_dir():
+    base_dir = os.path.expanduser("~/.local/share")
+    evidence_dir = os.path.join(base_dir, "SecurityPC", "evidence")
+    os.makedirs(evidence_dir, exist_ok=True)
+    return evidence_dir
+
+
+def _take_photo_worker(output_dir=None, _autor="J.M.R.G"):
     try:
-        if not os.path.exists(output_dir):
-            os.makedirs(output_dir, exist_ok=True)
+        if output_dir is None or output_dir == "evidence":
+            output_dir = get_evidence_dir()
+        else:
+            if not os.path.exists(output_dir):
+                os.makedirs(output_dir, exist_ok=True)
 
         cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
         if not cap.isOpened():
@@ -17,7 +27,7 @@ def _take_photo_worker(output_dir="evidence", _autor="J.M.R.G"):
             print("[WEBCAM] No se pudo acceder a ninguna cámara web.")
             return
 
-        for _ in range(5):
+        for _ in range(2):
             cap.read()
 
         ret, frame = cap.read()
@@ -35,7 +45,7 @@ def _take_photo_worker(output_dir="evidence", _autor="J.M.R.G"):
         print(f"[WEBCAM] Error al capturar foto: {e}")
 
 
-def capture_snapshot_async(output_dir="evidence", _autor="J.M.R.G"):
+def capture_snapshot_async(output_dir=None, _autor="J.M.R.G"):
     thread = threading.Thread(
         target=_take_photo_worker,
         args=(output_dir, _autor),

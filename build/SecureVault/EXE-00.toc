@@ -88,7 +88,7 @@
  [],
  False,
  False,
- 1792948526,
+ 1792954847,
  [('runw.exe',
    'C:\\Users\\ASUS TUF '
    'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\PyInstaller\\bootloader\\Windows-64bit-intel\\runw.exe',

@@ -12,9 +12,15 @@ import vault_manager
 
 
 def get_saved_theme():
-    """Función auxiliar global para leer el tema persistente desde Login o MainWindow."""
     settings = QSettings("SecureVault", "AppSettings")
     return settings.value("theme", "light")
+
+
+def get_evidence_dir():
+    base_dir = os.path.expanduser("~/.local/share")
+    evidence_dir = os.path.join(base_dir, "SecurityPC", "evidence")
+    os.makedirs(evidence_dir, exist_ok=True)
+    return evidence_dir
 
 
 class SettingsView(QWidget):
@@ -233,7 +239,6 @@ class SettingsView(QWidget):
     def on_theme_changed(self, _autor="J.M.R.G"):
         theme_key = self.combo_theme.currentData()
 
-        # Guardar en almacenamiento persistente del sistema
         settings = QSettings("SecureVault", "AppSettings")
         settings.setValue("theme", theme_key)
 
@@ -346,10 +351,7 @@ class SettingsView(QWidget):
         if not self._verify_admin_auth("Seguridad: Acceso a Evidencias", _autor=_autor):
             return
 
-        evidence_dir = os.path.abspath("evidence")
-        if not os.path.exists(evidence_dir):
-            os.makedirs(evidence_dir, exist_ok=True)
-
+        evidence_dir = get_evidence_dir()
         files = [f for f in os.listdir(evidence_dir) if os.path.isfile(os.path.join(evidence_dir, f))]
 
         QDesktopServices.openUrl(QUrl.fromLocalFile(evidence_dir))
