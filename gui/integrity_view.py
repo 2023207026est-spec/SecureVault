@@ -2,457 +2,321 @@ import os
 import sys
 import subprocess
 import hashlib
-from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QFrame, QLineEdit, QTableWidget, QTableWidgetItem, QHeaderView,
-    QPushButton, QMessageBox, QScrollArea, QSizePolicy, QGridLayout
-)
+from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QFrame, QLineEdit, QTableWidget, QTableWidgetItem, QHeaderView, QPushButton, QMessageBox, QScrollArea, QSizePolicy, QGridLayout
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QFont, QColor
 import database
 import vault_manager
 
-
 class IntegrityView(QWidget):
-    def __init__(self, _autor="J.M.R.G"):
+
+    def __init__(self):
         super().__init__()
-        self.current_theme = "light"
-        self.all_records = []
-        self.init_ui()
+        self.JMRGcurrent_theme = 'light'
+        self.JMRGall_records = []
+        self.JMRGinit_ui()
+        self.JMRGtimer = QTimer(self)
+        self.JMRGtimer.timeout.connect(self.JMRGrefresh_real_data)
+        self.JMRGtimer.start(1500)
 
-        self.timer = QTimer(self)
-        self.timer.timeout.connect(self.refresh_real_data)
-        self.timer.start(1500)
+    def JMRGinit_ui(self):
+        JMRGroot_layout = QVBoxLayout(self)
+        JMRGroot_layout.setContentsMargins(0, 0, 0, 0)
+        JMRGroot_layout.setSpacing(0)
+        self.JMRGscroll_area = QScrollArea(self)
+        self.JMRGscroll_area.setWidgetResizable(True)
+        self.JMRGcontainer_widget = QWidget()
+        self.JMRGmain_layout = QVBoxLayout(self.JMRGcontainer_widget)
+        self.JMRGmain_layout.setContentsMargins(20, 15, 20, 15)
+        self.JMRGmain_layout.setSpacing(16)
+        self.JMRGheader_layout = QHBoxLayout()
+        JMRGheader_text = QVBoxLayout()
+        self.JMRGtitle = QLabel('Verificación de Integridad')
+        self.JMRGtitle.setFont(QFont('Segoe UI', 20, QFont.Weight.Bold))
+        self.JMRGsubtitle = QLabel('Comprueba que los archivos no hayan sido modificados sin autorización.')
+        self.JMRGsubtitle.setFont(QFont('Segoe UI', 11))
+        JMRGheader_text.addWidget(self.JMRGtitle)
+        JMRGheader_text.addWidget(self.JMRGsubtitle)
+        self.JMRGavatar = QLabel('AD')
+        self.JMRGavatar.setFixedSize(38, 38)
+        self.JMRGavatar.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.JMRGavatar.setFont(QFont('Segoe UI', 10, QFont.Weight.Bold))
+        self.JMRGheader_layout.addLayout(JMRGheader_text)
+        self.JMRGheader_layout.addStretch()
+        self.JMRGheader_layout.addWidget(self.JMRGavatar)
+        self.JMRGmain_layout.addLayout(self.JMRGheader_layout)
+        self.JMRGcards_container = QWidget()
+        self.JMRGcards_grid = QGridLayout(self.JMRGcards_container)
+        self.JMRGcards_grid.setContentsMargins(0, 0, 0, 0)
+        self.JMRGcards_grid.setSpacing(10)
+        self.JMRGlbl_integros_val, self.JMRGcard1, self.JMRGlbl_t1 = self.JMRG_create_metric_card('0', 'Íntegros')
+        self.JMRGlbl_mod_val, self.JMRGcard2, self.JMRGlbl_t2 = self.JMRG_create_metric_card('0', 'Modificados / Alerta')
+        self.JMRGlbl_sin_verif_val, self.JMRGcard3, self.JMRGlbl_t3 = self.JMRG_create_metric_card('0', 'Sin Verificar')
+        self.JMRGcards_list = [self.JMRGcard1, self.JMRGcard2, self.JMRGcard3]
+        self.JMRGrearrange_cards(self.width())
+        self.JMRGmain_layout.addWidget(self.JMRGcards_container)
+        self.JMRGtable_title = QLabel('Historial de Integridad de Archivos Comprobados')
+        self.JMRGtable_title.setFont(QFont('Segoe UI', 13, QFont.Weight.Bold))
+        self.JMRGmain_layout.addWidget(self.JMRGtable_title)
+        self.JMRGtxt_search = QLineEdit()
+        self.JMRGtxt_search.setPlaceholderText('Buscar por nombre de archivo, ubicación o usuario...')
+        self.JMRGtxt_search.setFixedHeight(36)
+        self.JMRGtxt_search.setFont(QFont('Segoe UI', 11))
+        self.JMRGtxt_search.textChanged.connect(self.JMRGfilter_data)
+        self.JMRGmain_layout.addWidget(self.JMRGtxt_search)
+        self.JMRGtable_card = QFrame()
+        JMRGtable_card_layout = QVBoxLayout(self.JMRGtable_card)
+        JMRGtable_card_layout.setContentsMargins(10, 10, 10, 10)
+        self.JMRGtable = QTableWidget(0, 6)
+        self.JMRGtable.setHorizontalHeaderLabels(['ARCHIVO', 'UBICACIÓN', 'HORA', 'HASH SHA-256', 'ESTADO', 'ACCIÓN'])
+        JMRGheader = self.JMRGtable.horizontalHeader()
+        JMRGheader.setFixedHeight(34)
+        JMRGheader.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
+        JMRGheader.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        JMRGheader.setSectionResizeMode(2, QHeaderView.ResizeMode.Interactive)
+        JMRGheader.setSectionResizeMode(3, QHeaderView.ResizeMode.Interactive)
+        JMRGheader.setSectionResizeMode(4, QHeaderView.ResizeMode.Interactive)
+        JMRGheader.setSectionResizeMode(5, QHeaderView.ResizeMode.ResizeToContents)
+        self.JMRGtable.verticalHeader().setVisible(False)
+        self.JMRGtable.verticalHeader().setDefaultSectionSize(42)
+        self.JMRGtable.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.JMRGtable.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
+        self.JMRGtable.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.JMRGtable.setShowGrid(False)
+        JMRGtable_card_layout.addWidget(self.JMRGtable)
+        self.JMRGmain_layout.addWidget(self.JMRGtable_card, stretch=1)
+        self.JMRGscroll_area.setWidget(self.JMRGcontainer_widget)
+        JMRGroot_layout.addWidget(self.JMRGscroll_area)
+        self.JMRGapply_theme_style('light')
+        self.JMRGrefresh_real_data()
 
-    def init_ui(self, _autor="J.M.R.G"):
-        root_layout = QVBoxLayout(self)
-        root_layout.setContentsMargins(0, 0, 0, 0)
-        root_layout.setSpacing(0)
+    def JMRG_create_metric_card(self, JMRGval_str: str, JMRGsub_str: str):
+        JMRGcard = QFrame()
+        JMRGcard.setFixedHeight(85)
+        JMRGcard.setMinimumWidth(150)
+        JMRGcard.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        JMRGlayout = QVBoxLayout(JMRGcard)
+        JMRGlayout.setContentsMargins(12, 8, 12, 8)
+        JMRGlayout.setSpacing(2)
+        JMRGval_lbl = QLabel(JMRGval_str)
+        JMRGval_lbl.setFont(QFont('Segoe UI', 16, QFont.Weight.Bold))
+        JMRGsub_lbl = QLabel(JMRGsub_str)
+        JMRGsub_lbl.setFont(QFont('Segoe UI', 10, QFont.Weight.Bold))
+        JMRGlayout.addWidget(JMRGval_lbl)
+        JMRGlayout.addWidget(JMRGsub_lbl)
+        return (JMRGval_lbl, JMRGcard, JMRGsub_lbl)
 
-        self.scroll_area = QScrollArea(self)
-        self.scroll_area.setWidgetResizable(True)
+    def JMRGrearrange_cards(self, JMRGwidth: int):
+        for JMRGi in reversed(range(self.JMRGcards_grid.count())):
+            JMRGwidget = self.JMRGcards_grid.itemAt(JMRGi).widget()
+            if JMRGwidget:
+                JMRGwidget.setParent(None)
+        JMRGcols = 3
+        if JMRGwidth < 600:
+            JMRGcols = 1
+        elif JMRGwidth < 800:
+            JMRGcols = 2
+        for JMRGindex, JMRGcard in enumerate(self.JMRGcards_list):
+            JMRGrow = JMRGindex // JMRGcols
+            JMRGcol = JMRGindex % JMRGcols
+            self.JMRGcards_grid.addWidget(JMRGcard, JMRGrow, JMRGcol)
 
-        self.container_widget = QWidget()
-        self.main_layout = QVBoxLayout(self.container_widget)
-        self.main_layout.setContentsMargins(20, 15, 20, 15)
-        self.main_layout.setSpacing(16)
-
-        self.header_layout = QHBoxLayout()
-        header_text = QVBoxLayout()
-
-        self.title = QLabel("Verificación de Integridad")
-        self.title.setFont(QFont("Segoe UI", 20, QFont.Weight.Bold))
-
-        self.subtitle = QLabel("Comprueba que los archivos no hayan sido modificados sin autorización.")
-        self.subtitle.setFont(QFont("Segoe UI", 11))
-
-        header_text.addWidget(self.title)
-        header_text.addWidget(self.subtitle)
-
-        self.avatar = QLabel("AD")
-        self.avatar.setFixedSize(38, 38)
-        self.avatar.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.avatar.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
-
-        self.header_layout.addLayout(header_text)
-        self.header_layout.addStretch()
-        self.header_layout.addWidget(self.avatar)
-
-        self.main_layout.addLayout(self.header_layout)
-
-        self.cards_container = QWidget()
-        self.cards_grid = QGridLayout(self.cards_container)
-        self.cards_grid.setContentsMargins(0, 0, 0, 0)
-        self.cards_grid.setSpacing(10)
-
-        self.lbl_integros_val, self.card1, self.lbl_t1 = self._create_metric_card("0", "Íntegros")
-        self.lbl_mod_val, self.card2, self.lbl_t2 = self._create_metric_card("0", "Modificados / Alerta")
-        self.lbl_sin_verif_val, self.card3, self.lbl_t3 = self._create_metric_card("0", "Sin Verificar")
-
-        self.cards_list = [self.card1, self.card2, self.card3]
-        self.rearrange_cards(self.width())
-
-        self.main_layout.addWidget(self.cards_container)
-
-        self.table_title = QLabel("Historial de Integridad de Archivos Comprobados")
-        self.table_title.setFont(QFont("Segoe UI", 13, QFont.Weight.Bold))
-        self.main_layout.addWidget(self.table_title)
-
-        self.txt_search = QLineEdit()
-        self.txt_search.setPlaceholderText("Buscar por nombre de archivo, ubicación o usuario...")
-        self.txt_search.setFixedHeight(36)
-        self.txt_search.setFont(QFont("Segoe UI", 11))
-        self.txt_search.textChanged.connect(self.filter_data)
-        self.main_layout.addWidget(self.txt_search)
-
-        self.table_card = QFrame()
-        table_card_layout = QVBoxLayout(self.table_card)
-        table_card_layout.setContentsMargins(10, 10, 10, 10)
-
-        self.table = QTableWidget(0, 6)
-        self.table.setHorizontalHeaderLabels(["ARCHIVO", "UBICACIÓN", "HORA", "HASH SHA-256", "ESTADO", "ACCIÓN"])
-
-        header = self.table.horizontalHeader()
-        header.setFixedHeight(34)
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
-        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        header.setSectionResizeMode(2, QHeaderView.ResizeMode.Interactive)
-        header.setSectionResizeMode(3, QHeaderView.ResizeMode.Interactive)
-        header.setSectionResizeMode(4, QHeaderView.ResizeMode.Interactive)
-        header.setSectionResizeMode(5, QHeaderView.ResizeMode.ResizeToContents)
-
-        self.table.verticalHeader().setVisible(False)
-        self.table.verticalHeader().setDefaultSectionSize(42)
-        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-        self.table.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
-        self.table.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.table.setShowGrid(False)
-
-        table_card_layout.addWidget(self.table)
-        self.main_layout.addWidget(self.table_card, stretch=1)
-
-        self.scroll_area.setWidget(self.container_widget)
-        root_layout.addWidget(self.scroll_area)
-
-        self.apply_theme_style("light")
-        self.refresh_real_data()
-
-    def _create_metric_card(self, val_str: str, sub_str: str, _autor="J.M.R.G"):
-        card = QFrame()
-        card.setFixedHeight(85)
-        card.setMinimumWidth(150)
-        card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-
-        layout = QVBoxLayout(card)
-        layout.setContentsMargins(12, 8, 12, 8)
-        layout.setSpacing(2)
-
-        val_lbl = QLabel(val_str)
-        val_lbl.setFont(QFont("Segoe UI", 16, QFont.Weight.Bold))
-
-        sub_lbl = QLabel(sub_str)
-        sub_lbl.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
-
-        layout.addWidget(val_lbl)
-        layout.addWidget(sub_lbl)
-
-        return val_lbl, card, sub_lbl
-
-    def rearrange_cards(self, width: int, _autor="J.M.R.G"):
-        for i in reversed(range(self.cards_grid.count())):
-            widget = self.cards_grid.itemAt(i).widget()
-            if widget:
-                widget.setParent(None)
-
-        cols = 3
-        if width < 600:
-            cols = 1
-        elif width < 800:
-            cols = 2
-
-        for index, card in enumerate(self.cards_list):
-            row = index // cols
-            col = index % cols
-            self.cards_grid.addWidget(card, row, col)
-
-    def resizeEvent(self, event, _autor="J.M.R.G"):
-        super().resizeEvent(event)
-        w = event.size().width()
-
-        self.rearrange_cards(w)
-
-        if w < 750:
-            self.title.setFont(QFont("Segoe UI", 15, QFont.Weight.Bold))
-            self.subtitle.setFont(QFont("Segoe UI", 9))
-            self.table.setFont(QFont("Segoe UI", 9))
-            self.txt_search.setFont(QFont("Segoe UI", 10))
+    def resizeEvent(self, JMRGevent):
+        super().resizeEvent(JMRGevent)
+        JMRGw = JMRGevent.size().width()
+        self.JMRGrearrange_cards(JMRGw)
+        if JMRGw < 750:
+            self.JMRGtitle.setFont(QFont('Segoe UI', 15, QFont.Weight.Bold))
+            self.JMRGsubtitle.setFont(QFont('Segoe UI', 9))
+            self.JMRGtable.setFont(QFont('Segoe UI', 9))
+            self.JMRGtxt_search.setFont(QFont('Segoe UI', 10))
         else:
-            self.title.setFont(QFont("Segoe UI", 20, QFont.Weight.Bold))
-            self.subtitle.setFont(QFont("Segoe UI", 11))
-            self.table.setFont(QFont("Segoe UI", 11))
-            self.txt_search.setFont(QFont("Segoe UI", 11))
+            self.JMRGtitle.setFont(QFont('Segoe UI', 20, QFont.Weight.Bold))
+            self.JMRGsubtitle.setFont(QFont('Segoe UI', 11))
+            self.JMRGtable.setFont(QFont('Segoe UI', 11))
+            self.JMRGtxt_search.setFont(QFont('Segoe UI', 11))
 
-    def set_theme(self, theme_key: str, _autor="J.M.R.G"):
-        self.current_theme = theme_key
-        self.apply_theme_style(theme_key)
-        self.refresh_real_data()
+    def JMRGset_theme(self, JMRGtheme_key: str):
+        self.JMRGcurrent_theme = JMRGtheme_key
+        self.JMRGapply_theme_style(JMRGtheme_key)
+        self.JMRGrefresh_real_data()
 
-    def apply_theme_style(self, theme: str, _autor="J.M.R.G"):
-        tooltip_style = """
-            QToolTip {
-                background-color: #111827;
-                color: #ffffff;
-                border: 1px solid #374151;
-                border-radius: 4px;
-                padding: 6px 10px;
-                font-size: 11px;
-            }
-        """ if theme != "light" else """
-            QToolTip {
-                background-color: #ffffff;
-                color: #000000;
-                border: 1px solid #000000;
-                border-radius: 4px;
-                padding: 6px 10px;
-                font-size: 11px;
-            }
-        """
-
-        if theme == "light":
-            self.setStyleSheet(f"background-color: #f3f4f6; {tooltip_style}")
-            self.container_widget.setStyleSheet("background-color: transparent;")
-            self.cards_container.setStyleSheet("background-color: transparent;")
-
-            self.scroll_area.setStyleSheet("""
-                QScrollArea { background-color: transparent; border: none; }
-                QScrollBar:vertical { background: transparent; width: 8px; border-radius: 4px; }
-                QScrollBar::handle:vertical { background: #000000; border-radius: 4px; }
-            """)
-            self.title.setStyleSheet("color: #000000; background: transparent; border: none;")
-            self.subtitle.setStyleSheet("color: #333333; background: transparent; border: none;")
-            self.table_title.setStyleSheet("color: #000000; background: transparent; border: none;")
-
-            self.avatar.setStyleSheet("background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 8px;")
-
-            card_style = "background-color: #ffffff; border: 2px solid #000000; border-radius: 8px;"
-            self.table_card.setStyleSheet(card_style)
-            for card in self.cards_list:
-                card.setStyleSheet(card_style)
-
-            self.lbl_t1.setStyleSheet("color: #059669; background: transparent; border: none;")
-            self.lbl_t2.setStyleSheet("color: #d32f2f; background: transparent; border: none;")
-            self.lbl_t3.setStyleSheet("color: #4b5563; background: transparent; border: none;")
-
-            self.lbl_integros_val.setStyleSheet("color: #000000; background: transparent; border: none;")
-            self.lbl_mod_val.setStyleSheet("color: #000000; background: transparent; border: none;")
-            self.lbl_sin_verif_val.setStyleSheet("color: #000000; background: transparent; border: none;")
-
-            self.txt_search.setStyleSheet("""
-                QLineEdit { background-color: #ffffff; border: 2px solid #000000; border-radius: 6px; color: #000000; padding-left: 10px; }
-                QLineEdit:focus { border-color: #0078d4; }
-            """)
-
-            self.table.setStyleSheet("""
-                QTableWidget { background-color: transparent; border: none; color: #000000; outline: none; }
-                QHeaderView::section { background-color: #ffffff; color: #000000; font-weight: bold; border: none; border-bottom: 2px solid #000000; padding-left: 5px; }
-                QTableWidget::item { border-bottom: 1px solid #e5e7eb; padding: 2px 4px; }
-                QTableWidget::item:selected { background-color: transparent; color: #000000; }
-            """)
-
+    def JMRGapply_theme_style(self, JMRGtheme: str):
+        JMRGtooltip_style = '\n            QToolTip {\n                background-color: #111827;\n                color: #ffffff;\n                border: 1px solid #374151;\n                border-radius: 4px;\n                padding: 6px 10px;\n                font-size: 11px;\n            }\n        ' if JMRGtheme != 'light' else '\n            QToolTip {\n                background-color: #ffffff;\n                color: #000000;\n                border: 1px solid #000000;\n                border-radius: 4px;\n                padding: 6px 10px;\n                font-size: 11px;\n            }\n        '
+        if JMRGtheme == 'light':
+            self.setStyleSheet(f'background-color: #f3f4f6; {JMRGtooltip_style}')
+            self.JMRGcontainer_widget.setStyleSheet('background-color: transparent;')
+            self.JMRGcards_container.setStyleSheet('background-color: transparent;')
+            self.JMRGscroll_area.setStyleSheet('\n                QScrollArea { background-color: transparent; border: none; }\n                QScrollBar:vertical { background: transparent; width: 8px; border-radius: 4px; }\n                QScrollBar::handle:vertical { background: #000000; border-radius: 4px; }\n            ')
+            self.JMRGtitle.setStyleSheet('color: #000000; background: transparent; border: none;')
+            self.JMRGsubtitle.setStyleSheet('color: #333333; background: transparent; border: none;')
+            self.JMRGtable_title.setStyleSheet('color: #000000; background: transparent; border: none;')
+            self.JMRGavatar.setStyleSheet('background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 8px;')
+            JMRGcard_style = 'background-color: #ffffff; border: 2px solid #000000; border-radius: 8px;'
+            self.JMRGtable_card.setStyleSheet(JMRGcard_style)
+            for JMRGcard in self.JMRGcards_list:
+                JMRGcard.setStyleSheet(JMRGcard_style)
+            self.JMRGlbl_t1.setStyleSheet('color: #059669; background: transparent; border: none;')
+            self.JMRGlbl_t2.setStyleSheet('color: #d32f2f; background: transparent; border: none;')
+            self.JMRGlbl_t3.setStyleSheet('color: #4b5563; background: transparent; border: none;')
+            self.JMRGlbl_integros_val.setStyleSheet('color: #000000; background: transparent; border: none;')
+            self.JMRGlbl_mod_val.setStyleSheet('color: #000000; background: transparent; border: none;')
+            self.JMRGlbl_sin_verif_val.setStyleSheet('color: #000000; background: transparent; border: none;')
+            self.JMRGtxt_search.setStyleSheet('\n                QLineEdit { background-color: #ffffff; border: 2px solid #000000; border-radius: 6px; color: #000000; padding-left: 10px; }\n                QLineEdit:focus { border-color: #0078d4; }\n            ')
+            self.JMRGtable.setStyleSheet('\n                QTableWidget { background-color: transparent; border: none; color: #000000; outline: none; }\n                QHeaderView::section { background-color: #ffffff; color: #000000; font-weight: bold; border: none; border-bottom: 2px solid #000000; padding-left: 5px; }\n                QTableWidget::item { border-bottom: 1px solid #e5e7eb; padding: 2px 4px; }\n                QTableWidget::item:selected { background-color: transparent; color: #000000; }\n            ')
         else:
-            self.setStyleSheet(f"background-color: #0b0f17; {tooltip_style}")
-            self.container_widget.setStyleSheet("background-color: #0b0f17;")
-            self.cards_container.setStyleSheet("background-color: transparent;")
+            self.setStyleSheet(f'background-color: #0b0f17; {JMRGtooltip_style}')
+            self.JMRGcontainer_widget.setStyleSheet('background-color: #0b0f17;')
+            self.JMRGcards_container.setStyleSheet('background-color: transparent;')
+            self.JMRGscroll_area.setStyleSheet('\n                QScrollArea { background-color: #0b0f17; border: none; }\n                QScrollBar:vertical { background: #0b111e; width: 8px; border-radius: 4px; }\n                QScrollBar::handle:vertical { background: #1f293d; border-radius: 4px; }\n                QScrollBar::handle:vertical:hover { background: #00f2fe; }\n            ')
+            self.JMRGtitle.setStyleSheet('color: #ffffff; background: transparent; border: none;')
+            self.JMRGsubtitle.setStyleSheet('color: #6c7d93; background: transparent; border: none;')
+            self.JMRGtable_title.setStyleSheet('color: #ffffff; background: transparent; border: none;')
+            self.JMRGavatar.setStyleSheet('background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 8px;')
+            JMRGcard_style = 'background-color: #111827; border: 1px solid #1f293d; border-radius: 8px;'
+            self.JMRGtable_card.setStyleSheet(JMRGcard_style)
+            for JMRGcard in self.JMRGcards_list:
+                JMRGcard.setStyleSheet(JMRGcard_style)
+            self.JMRGlbl_t1.setStyleSheet('color: #00e676; background: transparent; border: none;')
+            self.JMRGlbl_t2.setStyleSheet('color: #ff5252; background: transparent; border: none;')
+            self.JMRGlbl_t3.setStyleSheet('color: #8fa0c0; background: transparent; border: none;')
+            self.JMRGlbl_integros_val.setStyleSheet('color: #ffffff; background: transparent; border: none;')
+            self.JMRGlbl_mod_val.setStyleSheet('color: #ffffff; background: transparent; border: none;')
+            self.JMRGlbl_sin_verif_val.setStyleSheet('color: #ffffff; background: transparent; border: none;')
+            self.JMRGtxt_search.setStyleSheet('\n                QLineEdit { background-color: #111827; border: 1px solid #1f293d; border-radius: 6px; color: #ffffff; padding-left: 10px; }\n                QLineEdit:focus { border-color: #00f2fe; }\n            ')
+            self.JMRGtable.setStyleSheet('\n                QTableWidget { background-color: transparent; border: none; color: #c9d1d9; outline: none; }\n                QHeaderView::section { background-color: #111827; color: #5c6b89; font-weight: bold; border: none; border-bottom: 1px solid #1f293d; padding-left: 5px; }\n                QTableWidget::item { border-bottom: 1px solid #182232; padding: 2px 4px; }\n                QTableWidget::item:selected { background-color: transparent; color: #c9d1d9; }\n            ')
 
-            self.scroll_area.setStyleSheet("""
-                QScrollArea { background-color: #0b0f17; border: none; }
-                QScrollBar:vertical { background: #0b111e; width: 8px; border-radius: 4px; }
-                QScrollBar::handle:vertical { background: #1f293d; border-radius: 4px; }
-                QScrollBar::handle:vertical:hover { background: #00f2fe; }
-            """)
-            self.title.setStyleSheet("color: #ffffff; background: transparent; border: none;")
-            self.subtitle.setStyleSheet("color: #6c7d93; background: transparent; border: none;")
-            self.table_title.setStyleSheet("color: #ffffff; background: transparent; border: none;")
-
-            self.avatar.setStyleSheet("background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 8px;")
-
-            card_style = "background-color: #111827; border: 1px solid #1f293d; border-radius: 8px;"
-            self.table_card.setStyleSheet(card_style)
-            for card in self.cards_list:
-                card.setStyleSheet(card_style)
-
-            self.lbl_t1.setStyleSheet("color: #00e676; background: transparent; border: none;")
-            self.lbl_t2.setStyleSheet("color: #ff5252; background: transparent; border: none;")
-            self.lbl_t3.setStyleSheet("color: #8fa0c0; background: transparent; border: none;")
-
-            self.lbl_integros_val.setStyleSheet("color: #ffffff; background: transparent; border: none;")
-            self.lbl_mod_val.setStyleSheet("color: #ffffff; background: transparent; border: none;")
-            self.lbl_sin_verif_val.setStyleSheet("color: #ffffff; background: transparent; border: none;")
-
-            self.txt_search.setStyleSheet("""
-                QLineEdit { background-color: #111827; border: 1px solid #1f293d; border-radius: 6px; color: #ffffff; padding-left: 10px; }
-                QLineEdit:focus { border-color: #00f2fe; }
-            """)
-
-            self.table.setStyleSheet("""
-                QTableWidget { background-color: transparent; border: none; color: #c9d1d9; outline: none; }
-                QHeaderView::section { background-color: #111827; color: #5c6b89; font-weight: bold; border: none; border-bottom: 1px solid #1f293d; padding-left: 5px; }
-                QTableWidget::item { border-bottom: 1px solid #182232; padding: 2px 4px; }
-                QTableWidget::item:selected { background-color: transparent; color: #c9d1d9; }
-            """)
-
-    def _calculate_file_hash(self, file_path: str) -> str:
+    def JMRG_calculate_file_hash(self, JMRGfile_path: str) -> str:
         try:
-            sha256 = hashlib.sha256()
-            with open(file_path, "rb") as f:
-                for chunk in iter(lambda: f.read(65536), b""):
-                    sha256.update(chunk)
-            return sha256.hexdigest().upper()
+            JMRGsha256 = hashlib.sha256()
+            with open(JMRGfile_path, 'rb') as JMRGf:
+                for JMRGchunk in iter(lambda: JMRGf.read(65536), b''):
+                    JMRGsha256.update(JMRGchunk)
+            return JMRGsha256.hexdigest().upper()
         except Exception:
-            return ""
+            return ''
 
-    def refresh_real_data(self, _autor="J.M.R.G"):
+    def JMRGrefresh_real_data(self):
         try:
-            monitored_folders = database.get_monitored_folders() if hasattr(database, "get_monitored_folders") else []
-
-            if not monitored_folders:
-                self.lbl_integros_val.setText("0")
-                self.lbl_mod_val.setText("0")
-                self.lbl_sin_verif_val.setText("0")
-                self.all_records = []
-                self.filter_data(self.txt_search.text())
+            JMRGmonitored_folders = database.JMRGget_monitored_folders() if hasattr(database, 'JMRGget_monitored_folders') else []
+            if not JMRGmonitored_folders:
+                self.JMRGlbl_integros_val.setText('0')
+                self.JMRGlbl_mod_val.setText('0')
+                self.JMRGlbl_sin_verif_val.setText('0')
+                self.JMRGall_records = []
+                self.JMRGfilter_data(self.JMRGtxt_search.text())
                 return
-
-            logs = database.get_recent_logs(limit=300) if hasattr(database, "get_recent_logs") else database.get_all_logs()
-
-            latest_hash_map = {}
-            for log in logs:
-                _, fecha, hora, tipo, detalle_archivo, usuario, estado = log
-                if "INTEGRIDAD" in tipo.upper() or "HASH" in tipo.upper() or "VERIFICACI" in tipo.upper():
-                    if "(SHA256:" in detalle_archivo:
-                        parts = detalle_archivo.split("(SHA256:")
-                        fn = parts[0].strip()
-                        raw_h = parts[1].replace(")", "").strip().upper()
+            JMRGlogs = database.JMRGget_recent_logs(JMRGlimit=300) if hasattr(database, 'JMRGget_recent_logs') else database.JMRGget_all_logs()
+            JMRGlatest_hash_map = {}
+            for JMRGlog in JMRGlogs:
+                JMRG_, JMRGfecha, JMRGhora, JMRGtipo, JMRGdetalle_archivo, JMRGusuario, JMRGestado = JMRGlog
+                if 'INTEGRIDAD' in JMRGtipo.upper() or 'HASH' in JMRGtipo.upper() or 'VERIFICACI' in JMRGtipo.upper():
+                    if '(SHA256:' in JMRGdetalle_archivo:
+                        JMRGparts = JMRGdetalle_archivo.split('(SHA256:')
+                        JMRGfn = JMRGparts[0].strip()
+                        JMRGraw_h = JMRGparts[1].replace(')', '').strip().upper()
                     else:
-                        fn = detalle_archivo.strip()
-                        raw_h = ""
-
-                    fn_lower = os.path.basename(fn).lower()
-                    if fn_lower not in latest_hash_map:
-                        latest_hash_map[fn_lower] = (raw_h, hora, usuario if usuario else "Sistema")
-
-            integros_count = 0
-            modificados_count = 0
-            sin_verificar_count = 0
-            self.all_records = []
-
-            for folder in monitored_folders:
-                if os.path.exists(folder) and os.path.isdir(folder):
+                        JMRGfn = JMRGdetalle_archivo.strip()
+                        JMRGraw_h = ''
+                    JMRGfn_lower = os.path.basename(JMRGfn).lower()
+                    if JMRGfn_lower not in JMRGlatest_hash_map:
+                        JMRGlatest_hash_map[JMRGfn_lower] = (JMRGraw_h, JMRGhora, JMRGusuario if JMRGusuario else 'Sistema')
+            JMRGintegros_count = 0
+            JMRGmodificados_count = 0
+            JMRGsin_verificar_count = 0
+            self.JMRGall_records = []
+            for JMRGfolder in JMRGmonitored_folders:
+                if os.path.exists(JMRGfolder) and os.path.isdir(JMRGfolder):
                     try:
-                        for root, _, files in os.walk(folder):
-                            for file in files:
-                                full_path = os.path.join(root, file)
-                                fn_lower = file.lower()
-
-                                if fn_lower in latest_hash_map:
-                                    raw_hash, hora_reg, usuario_reg = latest_hash_map[fn_lower]
-                                    hash_actual = self._calculate_file_hash(full_path)
-
-                                    if raw_hash and hash_actual and hash_actual[:8] != raw_hash[:8]:
-                                        estado_str = "Modificado"
-                                        modificados_count += 1
+                        for JMRGroot, JMRG_, JMRGfiles in os.walk(JMRGfolder):
+                            for JMRGfile in JMRGfiles:
+                                JMRGfull_path = os.path.join(JMRGroot, JMRGfile)
+                                JMRGfn_lower = JMRGfile.lower()
+                                if JMRGfn_lower in JMRGlatest_hash_map:
+                                    JMRGraw_hash, JMRGhora_reg, JMRGusuario_reg = JMRGlatest_hash_map[JMRGfn_lower]
+                                    JMRGhash_actual = self.JMRG_calculate_file_hash(JMRGfull_path)
+                                    if JMRGraw_hash and JMRGhash_actual and (JMRGhash_actual[:8] != JMRGraw_hash[:8]):
+                                        JMRGestado_str = 'Modificado'
+                                        JMRGmodificados_count += 1
                                     else:
-                                        estado_str = "Correcto"
-                                        integros_count += 1
-
-                                    hash_display = f"SHA256: {raw_hash}" if raw_hash else "SHA-256 Verificado"
-                                    self.all_records.append((file, full_path, hora_reg, hash_display, estado_str, usuario_reg))
+                                        JMRGestado_str = 'Correcto'
+                                        JMRGintegros_count += 1
+                                    JMRGhash_display = f'SHA256: {JMRGraw_hash}' if JMRGraw_hash else 'SHA-256 Verificado'
+                                    self.JMRGall_records.append((JMRGfile, JMRGfull_path, JMRGhora_reg, JMRGhash_display, JMRGestado_str, JMRGusuario_reg))
                                 else:
-                                    sin_verificar_count += 1
+                                    JMRGsin_verificar_count += 1
                     except Exception:
                         pass
+            self.JMRGlbl_integros_val.setText(str(JMRGintegros_count))
+            self.JMRGlbl_mod_val.setText(str(JMRGmodificados_count))
+            self.JMRGlbl_sin_verif_val.setText(str(JMRGsin_verificar_count))
+            self.JMRGfilter_data(self.JMRGtxt_search.text())
+        except Exception as JMRGe:
+            print(f'Error actualizando vista de integridad: {JMRGe}')
 
-            self.lbl_integros_val.setText(str(integros_count))
-            self.lbl_mod_val.setText(str(modificados_count))
-            self.lbl_sin_verif_val.setText(str(sin_verificar_count))
-
-            self.filter_data(self.txt_search.text())
-
-        except Exception as e:
-            print(f"Error actualizando vista de integridad: {e}")
-
-    def filter_data(self, search_text, _autor="J.M.R.G"):
-        search_text = search_text.lower().strip() if isinstance(search_text, str) else ""
-        if not search_text:
-            self.render_table(self.all_records)
+    def JMRGfilter_data(self, JMRGsearch_text):
+        JMRGsearch_text = JMRGsearch_text.lower().strip() if isinstance(JMRGsearch_text, str) else ''
+        if not JMRGsearch_text:
+            self.JMRGrender_table(self.JMRGall_records)
             return
+        JMRGfiltered = [JMRGrec for JMRGrec in self.JMRGall_records if JMRGsearch_text in JMRGrec[0].lower() or JMRGsearch_text in JMRGrec[1].lower() or JMRGsearch_text in JMRGrec[5].lower()]
+        self.JMRGrender_table(JMRGfiltered)
 
-        filtered = [
-            rec for rec in self.all_records
-            if search_text in rec[0].lower() or search_text in rec[1].lower() or search_text in rec[5].lower()
-        ]
-        self.render_table(filtered)
-
-    def render_table(self, records, _autor="J.M.R.G"):
-        self.table.setRowCount(len(records))
-        is_light = (self.current_theme == "light")
-
-        for row, rec in enumerate(records):
-            archivo, full_path, hora, hash_val, estado, usuario = rec
-            folder_path = os.path.dirname(full_path)
-
-            item_archivo = QTableWidgetItem(archivo)
-            item_archivo.setForeground(QColor("#111827" if is_light else "#ffffff"))
-            item_archivo.setToolTip(f"Archivo: {archivo}")
-
-            item_ubicacion = QTableWidgetItem(folder_path)
-            item_ubicacion.setForeground(QColor("#4b5563" if is_light else "#8fa0c0"))
-            item_ubicacion.setToolTip(f"Ubicación en disco:\n{full_path}")
-
-            item_hora = QTableWidgetItem(hora)
-            item_hora.setForeground(QColor("#111827" if is_light else "#ffffff"))
-            item_hora.setToolTip(f"Hora de registro: {hora}")
-
-            item_hash = QTableWidgetItem(hash_val)
-            item_hash.setForeground(QColor("#0078d4" if is_light else "#00f2fe"))
-            item_hash.setToolTip(f"Firma criptográfica:\n{hash_val}")
-
-            item_estado = QTableWidgetItem(estado)
-            item_estado.setForeground(QColor("#059669" if estado == "Correcto" else "#d32f2f") if is_light else QColor("#00e676" if estado == "Correcto" else "#ff5252"))
-            item_estado.setToolTip(f"Estado de Integridad: {estado}")
-
-            self.table.setItem(row, 0, item_archivo)
-            self.table.setItem(row, 1, item_ubicacion)
-            self.table.setItem(row, 2, item_hora)
-            self.table.setItem(row, 3, item_hash)
-            self.table.setItem(row, 4, item_estado)
-
-            action_widget = QWidget()
-            action_widget.setStyleSheet("background: transparent; border: none;")
-            action_layout = QHBoxLayout(action_widget)
-            action_layout.setContentsMargins(4, 0, 4, 0)
-            action_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-            if estado == "Modificado":
-                btn_restore = QPushButton("Restaurar")
-                btn_restore.setCursor(Qt.CursorShape.PointingHandCursor)
-                btn_restore.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
-                btn_restore.setMinimumWidth(100)
-                btn_restore.setFixedHeight(26)
-                btn_restore.setStyleSheet(f"""
-                    QPushButton {{
-                        background-color: {"#0078d4" if is_light else "#122838"};
-                        color: {"#ffffff" if is_light else "#00f2fe"};
-                        border: none;
-                        border-radius: 4px;
-                        padding: 0px 10px;
-                    }}
-                    QPushButton:hover {{ background-color: {"#106ebe" if is_light else "#1b384f"}; }}
-                """)
-                btn_restore.clicked.connect(lambda checked, file=archivo: self.restore_file_from_vault(file))
-                action_layout.addWidget(btn_restore)
+    def JMRGrender_table(self, JMRGrecords):
+        self.JMRGtable.setRowCount(len(JMRGrecords))
+        JMRGis_light = self.JMRGcurrent_theme == 'light'
+        for JMRGrow, JMRGrec in enumerate(JMRGrecords):
+            JMRGarchivo, JMRGfull_path, JMRGhora, JMRGhash_val, JMRGestado, JMRGusuario = JMRGrec
+            JMRGfolder_path = os.path.dirname(JMRGfull_path)
+            JMRGitem_archivo = QTableWidgetItem(JMRGarchivo)
+            JMRGitem_archivo.setForeground(QColor('#111827' if JMRGis_light else '#ffffff'))
+            JMRGitem_archivo.setToolTip(f'Archivo: {JMRGarchivo}')
+            JMRGitem_ubicacion = QTableWidgetItem(JMRGfolder_path)
+            JMRGitem_ubicacion.setForeground(QColor('#4b5563' if JMRGis_light else '#8fa0c0'))
+            JMRGitem_ubicacion.setToolTip(f'Ubicación en disco:\n{JMRGfull_path}')
+            JMRGitem_hora = QTableWidgetItem(JMRGhora)
+            JMRGitem_hora.setForeground(QColor('#111827' if JMRGis_light else '#ffffff'))
+            JMRGitem_hora.setToolTip(f'Hora de registro: {JMRGhora}')
+            JMRGitem_hash = QTableWidgetItem(JMRGhash_val)
+            JMRGitem_hash.setForeground(QColor('#0078d4' if JMRGis_light else '#00f2fe'))
+            JMRGitem_hash.setToolTip(f'Firma criptográfica:\n{JMRGhash_val}')
+            JMRGitem_estado = QTableWidgetItem(JMRGestado)
+            JMRGitem_estado.setForeground(QColor('#059669' if JMRGestado == 'Correcto' else '#d32f2f') if JMRGis_light else QColor('#00e676' if JMRGestado == 'Correcto' else '#ff5252'))
+            JMRGitem_estado.setToolTip(f'Estado de Integridad: {JMRGestado}')
+            self.JMRGtable.setItem(JMRGrow, 0, JMRGitem_archivo)
+            self.JMRGtable.setItem(JMRGrow, 1, JMRGitem_ubicacion)
+            self.JMRGtable.setItem(JMRGrow, 2, JMRGitem_hora)
+            self.JMRGtable.setItem(JMRGrow, 3, JMRGitem_hash)
+            self.JMRGtable.setItem(JMRGrow, 4, JMRGitem_estado)
+            JMRGaction_widget = QWidget()
+            JMRGaction_widget.setStyleSheet('background: transparent; border: none;')
+            JMRGaction_layout = QHBoxLayout(JMRGaction_widget)
+            JMRGaction_layout.setContentsMargins(4, 0, 4, 0)
+            JMRGaction_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            if JMRGestado == 'Modificado':
+                JMRGbtn_restore = QPushButton('Restaurar')
+                JMRGbtn_restore.setCursor(Qt.CursorShape.PointingHandCursor)
+                JMRGbtn_restore.setFont(QFont('Segoe UI', 9, QFont.Weight.Bold))
+                JMRGbtn_restore.setMinimumWidth(100)
+                JMRGbtn_restore.setFixedHeight(26)
+                JMRGbtn_restore.setStyleSheet(f"\n                    QPushButton {{\n                        background-color: {('#0078d4' if JMRGis_light else '#122838')};\n                        color: {('#ffffff' if JMRGis_light else '#00f2fe')};\n                        border: none;\n                        border-radius: 4px;\n                        padding: 0px 10px;\n                    }}\n                    QPushButton:hover {{ background-color: {('#106ebe' if JMRGis_light else '#1b384f')}; }}\n                ")
+                JMRGbtn_restore.clicked.connect(lambda JMRGchecked, JMRGfile=JMRGarchivo: self.JMRGrestore_file_from_vault(JMRGfile))
+                JMRGaction_layout.addWidget(JMRGbtn_restore)
             else:
-                lbl_prot = QLabel("Protegido")
-                lbl_prot.setAlignment(Qt.AlignmentFlag.AlignCenter)
-                lbl_prot.setFont(QFont("Segoe UI", 9))
-                lbl_prot.setStyleSheet(f"color: {'#9ca3af' if is_light else '#3b495e'}; background: transparent; border: none;")
-                action_layout.addWidget(lbl_prot)
+                JMRGlbl_prot = QLabel('Protegido')
+                JMRGlbl_prot.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                JMRGlbl_prot.setFont(QFont('Segoe UI', 9))
+                JMRGlbl_prot.setStyleSheet(f"color: {('#9ca3af' if JMRGis_light else '#3b495e')}; background: transparent; border: none;")
+                JMRGaction_layout.addWidget(JMRGlbl_prot)
+            self.JMRGtable.setCellWidget(JMRGrow, 5, JMRGaction_widget)
 
-            self.table.setCellWidget(row, 5, action_widget)
-
-    def restore_file_from_vault(self, file_name, _autor="J.M.R.G"):
-        reply = QMessageBox.question(
-            self,
-            "Restaurar desde Bóveda",
-            f"¿Deseas restaurar la versión original intacta de '<b>{file_name}</b>' desde la Bóveda?",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
-        )
-
-        if reply == QMessageBox.StandardButton.Yes:
-            success = vault_manager.restore_file(file_name)
-            if success:
-                database.log_event("INTEGRIDAD", f"{file_name} (Restaurado desde Bóveda)", usuario="Admin", estado="Exitoso")
-                QMessageBox.information(self, "Restauración Exitosa", f"El archivo '{file_name}' se ha restaurado con éxito.")
-                self.refresh_real_data()
+    def JMRGrestore_file_from_vault(self, JMRGfile_name):
+        JMRGreply = QMessageBox.question(self, 'Restaurar desde Bóveda', f"¿Deseas restaurar la versión original intacta de '<b>{JMRGfile_name}</b>' desde la Bóveda?", QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        if JMRGreply == QMessageBox.StandardButton.Yes:
+            JMRGsuccess = vault_manager.JMRGrestore_file(JMRGfile_name)
+            if JMRGsuccess:
+                database.JMRGlog_event('INTEGRIDAD', f'{JMRGfile_name} (Restaurado desde Bóveda)', JMRGusuario='Admin', JMRGestado='Exitoso')
+                QMessageBox.information(self, 'Restauración Exitosa', f"El archivo '{JMRGfile_name}' se ha restaurado con éxito.")
+                self.JMRGrefresh_real_data()
             else:
-                QMessageBox.warning(self, "Error de Bóveda", f"No se encontró una copia de seguridad en la Bóveda para '{file_name}'.")
+                QMessageBox.warning(self, 'Error de Bóveda', f"No se encontró una copia de seguridad en la Bóveda para '{JMRGfile_name}'.")

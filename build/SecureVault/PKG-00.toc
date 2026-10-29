@@ -1,5 +1,5 @@
 ('C:\\Users\\ASUS TUF '
- 'GAMING\\PycharmProjects\\SecurityPC\\build\\SecureVault\\SecureVault.pkg',
+ 'GAMING\\PycharmProjects\\SecureVault\\build\\SecureVault\\SecureVault.pkg',
  {'BINARY': True,
   'DATA': True,
   'EXECUTABLE': True,
@@ -12,54 +12,54 @@
  [('pyi-contents-directory _internal', '', 'OPTION'),
   ('PYZ-00.pyz',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\build\\SecureVault\\PYZ-00.pyz',
+   'GAMING\\PycharmProjects\\SecureVault\\build\\SecureVault\\PYZ-00.pyz',
    'PYZ'),
   ('struct',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\build\\SecureVault\\localpycs\\struct.pyc',
+   'GAMING\\PycharmProjects\\SecureVault\\build\\SecureVault\\localpycs\\struct.pyc',
    'PYMODULE'),
   ('pyimod01_archive',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\build\\SecureVault\\localpycs\\pyimod01_archive.pyc',
+   'GAMING\\PycharmProjects\\SecureVault\\build\\SecureVault\\localpycs\\pyimod01_archive.pyc',
    'PYMODULE'),
   ('pyimod02_importers',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\build\\SecureVault\\localpycs\\pyimod02_importers.pyc',
+   'GAMING\\PycharmProjects\\SecureVault\\build\\SecureVault\\localpycs\\pyimod02_importers.pyc',
    'PYMODULE'),
   ('pyimod03_ctypes',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\build\\SecureVault\\localpycs\\pyimod03_ctypes.pyc',
+   'GAMING\\PycharmProjects\\SecureVault\\build\\SecureVault\\localpycs\\pyimod03_ctypes.pyc',
    'PYMODULE'),
   ('pyimod04_pywin32',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\build\\SecureVault\\localpycs\\pyimod04_pywin32.pyc',
+   'GAMING\\PycharmProjects\\SecureVault\\build\\SecureVault\\localpycs\\pyimod04_pywin32.pyc',
    'PYMODULE'),
   ('pyiboot01_bootstrap',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\PyInstaller\\loader\\pyiboot01_bootstrap.py',
+   'GAMING\\PycharmProjects\\SecureVault\\.venv\\Lib\\site-packages\\PyInstaller\\loader\\pyiboot01_bootstrap.py',
    'PYSOURCE'),
   ('pyi_rth_inspect',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks\\pyi_rth_inspect.py',
+   'GAMING\\PycharmProjects\\SecureVault\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks\\pyi_rth_inspect.py',
    'PYSOURCE'),
   ('pyi_rth_pyqt6',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks\\pyi_rth_pyqt6.py',
+   'GAMING\\PycharmProjects\\SecureVault\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks\\pyi_rth_pyqt6.py',
    'PYSOURCE'),
   ('pyi_rth_pkgutil',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks\\pyi_rth_pkgutil.py',
+   'GAMING\\PycharmProjects\\SecureVault\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks\\pyi_rth_pkgutil.py',
    'PYSOURCE'),
   ('pyi_rth_multiprocessing',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks\\pyi_rth_multiprocessing.py',
+   'GAMING\\PycharmProjects\\SecureVault\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks\\pyi_rth_multiprocessing.py',
    'PYSOURCE'),
   ('pyi_rth_cryptography_openssl',
    'C:\\Users\\ASUS TUF '
-   'GAMING\\PycharmProjects\\SecurityPC\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\rthooks\\pyi_rth_cryptography_openssl.py',
+   'GAMING\\PycharmProjects\\SecureVault\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\rthooks\\pyi_rth_cryptography_openssl.py',
    'PYSOURCE'),
   ('main',
-   'C:\\Users\\ASUS TUF GAMING\\PycharmProjects\\SecurityPC\\main.py',
+   'C:\\Users\\ASUS TUF GAMING\\PycharmProjects\\SecureVault\\main.py',
    'PYSOURCE')],
  'python312.dll',
  True,

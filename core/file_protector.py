@@ -2,134 +2,88 @@ import os
 import sys
 import subprocess
 
-
-def protect_encrypted_file(file_path: str, _autor="J.M.R.G") -> bool:
-    if not os.path.exists(file_path):
+def JMRGprotect_encrypted_file(JMRGfile_path: str) -> bool:
+    if not os.path.exists(JMRGfile_path):
         return False
-
     try:
-        if sys.platform == "win32":
-            creation_flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
-
-            subprocess.run(["attrib", "+R", "+S", file_path], check=False, capture_output=True, creationflags=creation_flags)
-
+        if sys.platform == 'win32':
+            JMRGcreation_flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+            subprocess.run(['attrib', '+R', '+S', JMRGfile_path], check=False, capture_output=True, creationflags=JMRGcreation_flags)
             try:
-                current_user = os.getlogin()
+                JMRGcurrent_user = os.getlogin()
             except Exception:
-                current_user = None
-
-            targets = ["Everyone", "Todos"]
-            if current_user:
-                targets.append(current_user)
-
-            for target in targets:
-                subprocess.run(
-                    ["icacls", file_path, "/deny", f"{target}:(DE,DEL,WDAC,WO)"],
-                    check=False,
-                    capture_output=True,
-                    creationflags=creation_flags
-                )
+                JMRGcurrent_user = None
+            JMRGtargets = ['Everyone', 'Todos']
+            if JMRGcurrent_user:
+                JMRGtargets.append(JMRGcurrent_user)
+            for JMRGtarget in JMRGtargets:
+                subprocess.run(['icacls', JMRGfile_path, '/deny', f'{JMRGtarget}:(DE,DEL,WDAC,WO)'], check=False, capture_output=True, creationflags=JMRGcreation_flags)
         else:
-            os.chmod(file_path, 0o444)
-
+            os.chmod(JMRGfile_path, 292)
         return True
     except Exception:
         return False
 
-
-def unprotect_file_for_app(file_path: str, _autor="J.M.R.G") -> bool:
-    if not os.path.exists(file_path):
+def JMRGunprotect_file_for_app(JMRGfile_path: str) -> bool:
+    if not os.path.exists(JMRGfile_path):
         return False
-
     try:
-        if sys.platform == "win32":
-            creation_flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
-
-            subprocess.run(["attrib", "-R", "-S", file_path], check=False, capture_output=True, creationflags=creation_flags)
-
+        if sys.platform == 'win32':
+            JMRGcreation_flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+            subprocess.run(['attrib', '-R', '-S', JMRGfile_path], check=False, capture_output=True, creationflags=JMRGcreation_flags)
             try:
-                current_user = os.getlogin()
+                JMRGcurrent_user = os.getlogin()
             except Exception:
-                current_user = None
-
-            targets = ["Everyone", "Todos"]
-            if current_user:
-                targets.append(current_user)
-
-            for target in targets:
-                subprocess.run(
-                    ["icacls", file_path, "/remove:d", target],
-                    check=False,
-                    capture_output=True,
-                    creationflags=creation_flags
-                )
+                JMRGcurrent_user = None
+            JMRGtargets = ['Everyone', 'Todos']
+            if JMRGcurrent_user:
+                JMRGtargets.append(JMRGcurrent_user)
+            for JMRGtarget in JMRGtargets:
+                subprocess.run(['icacls', JMRGfile_path, '/remove:d', JMRGtarget], check=False, capture_output=True, creationflags=JMRGcreation_flags)
         else:
-            os.chmod(file_path, 0o666)
-
+            os.chmod(JMRGfile_path, 438)
         return True
     except Exception:
         return False
 
-
-def lock_folder_immunologically(folder_path: str, _autor="J.M.R.G") -> bool:
-    if not os.path.exists(folder_path):
+def JMRGlock_folder_immunologically(JMRGfolder_path: str) -> bool:
+    if not os.path.exists(JMRGfolder_path):
         return False
-
     try:
-        if sys.platform == "win32":
-            creation_flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
-
+        if sys.platform == 'win32':
+            JMRGcreation_flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
             try:
-                current_user = os.getlogin()
+                JMRGcurrent_user = os.getlogin()
             except Exception:
-                current_user = None
-
-            targets = ["Everyone", "Todos"]
-            if current_user:
-                targets.append(current_user)
-
-            for target in targets:
-                subprocess.run(
-                    ["icacls", folder_path, "/deny", f"{target}:(W,WD,AD,WEA)"],
-                    check=False,
-                    capture_output=True,
-                    creationflags=creation_flags
-                )
+                JMRGcurrent_user = None
+            JMRGtargets = ['Everyone', 'Todos']
+            if JMRGcurrent_user:
+                JMRGtargets.append(JMRGcurrent_user)
+            for JMRGtarget in JMRGtargets:
+                subprocess.run(['icacls', JMRGfolder_path, '/deny', f'{JMRGtarget}:(W,WD,AD,WEA)'], check=False, capture_output=True, creationflags=JMRGcreation_flags)
         else:
-            os.chmod(folder_path, 0o555)
-
+            os.chmod(JMRGfolder_path, 365)
         return True
     except Exception:
         return False
 
-
-def unlock_folder_immunologically(folder_path: str, _autor="J.M.R.G") -> bool:
-    if not os.path.exists(folder_path):
+def JMRGunlock_folder_immunologically(JMRGfolder_path: str) -> bool:
+    if not os.path.exists(JMRGfolder_path):
         return False
-
     try:
-        if sys.platform == "win32":
-            creation_flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
-
+        if sys.platform == 'win32':
+            JMRGcreation_flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
             try:
-                current_user = os.getlogin()
+                JMRGcurrent_user = os.getlogin()
             except Exception:
-                current_user = None
-
-            targets = ["Everyone", "Todos"]
-            if current_user:
-                targets.append(current_user)
-
-            for target in targets:
-                subprocess.run(
-                    ["icacls", folder_path, "/remove:d", target],
-                    check=False,
-                    capture_output=True,
-                    creationflags=creation_flags
-                )
+                JMRGcurrent_user = None
+            JMRGtargets = ['Everyone', 'Todos']
+            if JMRGcurrent_user:
+                JMRGtargets.append(JMRGcurrent_user)
+            for JMRGtarget in JMRGtargets:
+                subprocess.run(['icacls', JMRGfolder_path, '/remove:d', JMRGtarget], check=False, capture_output=True, creationflags=JMRGcreation_flags)
         else:
-            os.chmod(folder_path, 0o777)
-
+            os.chmod(JMRGfolder_path, 511)
         return True
     except Exception:
         return False

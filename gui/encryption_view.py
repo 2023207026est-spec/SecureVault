@@ -3,1010 +3,642 @@ import sys
 import subprocess
 import base64
 import hashlib
-from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QFrame, QPushButton, QComboBox, QLineEdit,
-    QFileDialog, QMessageBox, QTableWidget, QTableWidgetItem, QHeaderView,
-    QScrollArea, QSizePolicy, QListWidget, QListWidgetItem
-)
+from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QFrame, QPushButton, QComboBox, QLineEdit, QFileDialog, QMessageBox, QTableWidget, QTableWidgetItem, QHeaderView, QScrollArea, QSizePolicy, QListWidget, QListWidgetItem
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QFont, QColor, QDragEnterEvent, QDropEvent
-
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM, ChaCha20Poly1305
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives import hashes, padding, hmac
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
-
 import database
 import vault_manager
 from core import file_protector
 
-
 class DropZoneFrame(QFrame):
-    def __init__(self, parent_view, _autor="J.M.R.G"):
+
+    def __init__(self, JMRGparent_view):
         super().__init__()
-        self.parent_view = parent_view
+        self.JMRGparent_view = JMRGparent_view
         self.setAcceptDrops(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.init_ui()
+        self.JMRGinit_ui()
 
-    def init_ui(self, _autor="J.M.R.G"):
+    def JMRGinit_ui(self):
         self.setFixedHeight(100)
-        layout = QVBoxLayout(self)
-        layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.setSpacing(4)
+        JMRGlayout = QVBoxLayout(self)
+        JMRGlayout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        JMRGlayout.setSpacing(4)
+        self.JMRGlbl_main = QLabel('Arrastra el o los archivos aquí')
+        self.JMRGlbl_main.setFont(QFont('Segoe UI', 11, QFont.Weight.Bold))
+        self.JMRGlbl_sub = QLabel('o haz clic para seleccionar archivos · Todos los formatos')
+        self.JMRGlbl_sub.setFont(QFont('Segoe UI', 10))
+        JMRGlayout.addWidget(self.JMRGlbl_main)
+        JMRGlayout.addWidget(self.JMRGlbl_sub)
 
-        self.lbl_main = QLabel("Arrastra el o los archivos aquí")
-        self.lbl_main.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
+    def mousePressEvent(self, JMRGevent):
+        if JMRGevent.button() == Qt.MouseButton.LeftButton:
+            JMRGfile_paths, JMRG_ = QFileDialog.getOpenFileNames(self, 'Seleccionar archivo(s)')
+            if JMRGfile_paths:
+                self.JMRGparent_view.JMRGadd_files_to_list(JMRGfile_paths)
 
-        self.lbl_sub = QLabel("o haz clic para seleccionar archivos · Todos los formatos")
-        self.lbl_sub.setFont(QFont("Segoe UI", 10))
+    def dragEnterEvent(self, JMRGevent: QDragEnterEvent):
+        if JMRGevent.mimeData().hasUrls():
+            JMRGevent.acceptProposedAction()
 
-        layout.addWidget(self.lbl_main)
-        layout.addWidget(self.lbl_sub)
-
-    def mousePressEvent(self, event, _autor="J.M.R.G"):
-        if event.button() == Qt.MouseButton.LeftButton:
-            file_paths, _ = QFileDialog.getOpenFileNames(self, "Seleccionar archivo(s)")
-            if file_paths:
-                self.parent_view.add_files_to_list(file_paths)
-
-    def dragEnterEvent(self, event: QDragEnterEvent, _autor="J.M.R.G"):
-        if event.mimeData().hasUrls():
-            event.acceptProposedAction()
-
-    def dropEvent(self, event: QDropEvent, _autor="J.M.R.G"):
-        urls = event.mimeData().urls()
-        files = [url.toLocalFile() for url in urls if os.path.isfile(url.toLocalFile())]
-        if files:
-            self.parent_view.add_files_to_list(files)
-
+    def dropEvent(self, JMRGevent: QDropEvent):
+        JMRGurls = JMRGevent.mimeData().urls()
+        JMRGfiles = [JMRGurl.toLocalFile() for JMRGurl in JMRGurls if os.path.isfile(JMRGurl.toLocalFile())]
+        if JMRGfiles:
+            self.JMRGparent_view.JMRGadd_files_to_list(JMRGfiles)
 
 class EncryptionView(QWidget):
-    def __init__(self, _autor="J.M.R.G"):
+
+    def __init__(self):
         super().__init__()
-        self.current_mode = "CIFRAR"
-        self.selected_files = []
-        self.output_folder = ""
-        self.current_theme = "light"
+        self.JMRGcurrent_mode = 'CIFRAR'
+        self.JMRGselected_files = []
+        self.JMRGoutput_folder = ''
+        self.JMRGcurrent_theme = 'light'
+        self.JMRGinit_ui()
+        self.JMRGtimer = QTimer(self)
+        self.JMRGtimer.timeout.connect(self.JMRGload_history)
+        self.JMRGtimer.start(2000)
 
-        self.init_ui()
+    def JMRGinit_ui(self):
+        JMRGroot_layout = QVBoxLayout(self)
+        JMRGroot_layout.setContentsMargins(0, 0, 0, 0)
+        self.JMRGscroll_area = QScrollArea(self)
+        self.JMRGscroll_area.setWidgetResizable(True)
+        self.JMRGcontainer_widget = QWidget()
+        self.JMRGmain_layout = QVBoxLayout(self.JMRGcontainer_widget)
+        self.JMRGmain_layout.setContentsMargins(20, 15, 20, 15)
+        self.JMRGmain_layout.setSpacing(16)
+        self.JMRGheader_layout = QHBoxLayout()
+        JMRGheader_text = QVBoxLayout()
+        self.JMRGtitle = QLabel('Cifrado Seguro de Archivos')
+        self.JMRGtitle.setFont(QFont('Segoe UI', 20, QFont.Weight.Bold))
+        self.JMRGsubtitle = QLabel('Protege, recupera tus archivos en lote y gestiona tu salida de datos.')
+        self.JMRGsubtitle.setFont(QFont('Segoe UI', 11))
+        JMRGheader_text.addWidget(self.JMRGtitle)
+        JMRGheader_text.addWidget(self.JMRGsubtitle)
+        self.JMRGavatar = QLabel('AD')
+        self.JMRGavatar.setFixedSize(38, 38)
+        self.JMRGavatar.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.JMRGavatar.setFont(QFont('Segoe UI', 10, QFont.Weight.Bold))
+        self.JMRGheader_layout.addLayout(JMRGheader_text, stretch=1)
+        self.JMRGheader_layout.addSpacing(15)
+        self.JMRGheader_layout.addWidget(self.JMRGavatar)
+        self.JMRGmain_layout.addLayout(self.JMRGheader_layout)
+        self.JMRGbody_layout = QHBoxLayout()
+        self.JMRGbody_layout.setSpacing(16)
+        self.JMRGform_card = QFrame()
+        self.JMRGform_card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        JMRGform_layout = QVBoxLayout(self.JMRGform_card)
+        JMRGform_layout.setContentsMargins(16, 16, 16, 16)
+        JMRGform_layout.setSpacing(10)
+        JMRGtabs_layout = QHBoxLayout()
+        JMRGtabs_layout.setSpacing(10)
+        self.JMRGbtn_tab_cifrar = QPushButton('Cifrar')
+        self.JMRGbtn_tab_cifrar.setFixedHeight(36)
+        self.JMRGbtn_tab_cifrar.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.JMRGbtn_tab_cifrar.setFont(QFont('Segoe UI', 10, QFont.Weight.Bold))
+        self.JMRGbtn_tab_decifrar = QPushButton('Descifrar')
+        self.JMRGbtn_tab_decifrar.setFixedHeight(36)
+        self.JMRGbtn_tab_decifrar.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.JMRGbtn_tab_decifrar.setFont(QFont('Segoe UI', 10, QFont.Weight.Bold))
+        self.JMRGbtn_tab_cifrar.clicked.connect(lambda: self.JMRGswitch_mode('CIFRAR'))
+        self.JMRGbtn_tab_decifrar.clicked.connect(lambda: self.JMRGswitch_mode('DECIFRAR'))
+        JMRGtabs_layout.addWidget(self.JMRGbtn_tab_cifrar)
+        JMRGtabs_layout.addWidget(self.JMRGbtn_tab_decifrar)
+        JMRGtabs_layout.addStretch()
+        JMRGform_layout.addLayout(JMRGtabs_layout)
+        self.JMRGlbl_mode_sub = QLabel('Selecciona un archivo y configura la protección.')
+        self.JMRGlbl_mode_sub.setFont(QFont('Segoe UI', 10))
+        JMRGform_layout.addWidget(self.JMRGlbl_mode_sub)
+        JMRGhash_btns_layout = QHBoxLayout()
+        JMRGhash_btns_layout.setSpacing(8)
+        self.JMRGbtn_check_files = QPushButton('Verificar Hash (Archivos)')
+        self.JMRGbtn_check_files.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.JMRGbtn_check_files.setFont(QFont('Segoe UI', 10, QFont.Weight.Bold))
+        self.JMRGbtn_check_files.clicked.connect(self.JMRGverify_file_integrity_batch)
+        self.JMRGbtn_check_folder = QPushButton('Verificar Hash (Carpeta)')
+        self.JMRGbtn_check_folder.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.JMRGbtn_check_folder.setFont(QFont('Segoe UI', 10, QFont.Weight.Bold))
+        self.JMRGbtn_check_folder.clicked.connect(self.JMRGverify_folder_integrity)
+        JMRGhash_btns_layout.addWidget(self.JMRGbtn_check_files)
+        JMRGhash_btns_layout.addWidget(self.JMRGbtn_check_folder)
+        JMRGform_layout.addLayout(JMRGhash_btns_layout)
+        self.JMRGdrop_zone = DropZoneFrame(self)
+        JMRGform_layout.addWidget(self.JMRGdrop_zone)
+        JMRGlist_header_layout = QHBoxLayout()
+        self.JMRGlbl_selected_count = QLabel('Archivos seleccionados (0)')
+        self.JMRGlbl_selected_count.setFont(QFont('Segoe UI', 10, QFont.Weight.Bold))
+        self.JMRGbtn_clear_list = QPushButton('Limpiar todo')
+        self.JMRGbtn_clear_list.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.JMRGbtn_clear_list.setFont(QFont('Segoe UI', 10))
+        self.JMRGbtn_clear_list.clicked.connect(self.JMRGclear_selected_files)
+        JMRGlist_header_layout.addWidget(self.JMRGlbl_selected_count)
+        JMRGlist_header_layout.addStretch()
+        JMRGlist_header_layout.addWidget(self.JMRGbtn_clear_list)
+        JMRGform_layout.addLayout(JMRGlist_header_layout)
+        self.JMRGfile_list_widget = QListWidget()
+        self.JMRGfile_list_widget.setFixedHeight(95)
+        self.JMRGfile_list_widget.setFont(QFont('Segoe UI', 10))
+        JMRGform_layout.addWidget(self.JMRGfile_list_widget)
+        JMRGout_folder_layout = QHBoxLayout()
+        self.JMRGlbl_out_folder = QLabel('Guardar en: [Mismo directorio de origen]')
+        self.JMRGlbl_out_folder.setFont(QFont('Segoe UI', 10))
+        self.JMRGbtn_select_out = QPushButton('Cambiar Carpeta')
+        self.JMRGbtn_select_out.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.JMRGbtn_select_out.setFont(QFont('Segoe UI', 10))
+        self.JMRGbtn_select_out.clicked.connect(self.JMRGselect_output_folder)
+        JMRGout_folder_layout.addWidget(self.JMRGlbl_out_folder)
+        JMRGout_folder_layout.addStretch()
+        JMRGout_folder_layout.addWidget(self.JMRGbtn_select_out)
+        JMRGform_layout.addLayout(JMRGout_folder_layout)
+        self.JMRGlbl_algo = QLabel('Algoritmo de cifrado')
+        self.JMRGlbl_algo.setFont(QFont('Segoe UI', 10, QFont.Weight.Bold))
+        JMRGform_layout.addWidget(self.JMRGlbl_algo)
+        self.JMRGcombo_algo = QComboBox()
+        self.JMRGcombo_algo.setFixedHeight(36)
+        self.JMRGcombo_algo.addItems(['AES-256-GCM', 'ChaCha20-Poly1305', 'AES-128-CBC'])
+        self.JMRGcombo_algo.setFont(QFont('Segoe UI', 11))
+        JMRGform_layout.addWidget(self.JMRGcombo_algo)
+        self.JMRGlbl_pass = QLabel('Contraseña de cifrado')
+        self.JMRGlbl_pass.setFont(QFont('Segoe UI', 10, QFont.Weight.Bold))
+        JMRGform_layout.addWidget(self.JMRGlbl_pass)
+        self.JMRGtxt_pass = QLineEdit()
+        self.JMRGtxt_pass.setFixedHeight(36)
+        self.JMRGtxt_pass.setEchoMode(QLineEdit.EchoMode.Password)
+        self.JMRGtxt_pass.setPlaceholderText('••••••••••••')
+        self.JMRGtxt_pass.setFont(QFont('Segoe UI', 11))
+        JMRGform_layout.addWidget(self.JMRGtxt_pass)
+        JMRGform_layout.addSpacing(4)
+        self.JMRGbtn_action = QPushButton('Cifrar archivo(s)')
+        self.JMRGbtn_action.setFixedHeight(40)
+        self.JMRGbtn_action.setFont(QFont('Segoe UI', 11, QFont.Weight.Bold))
+        self.JMRGbtn_action.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.JMRGbtn_action.clicked.connect(self.JMRGprocess_action)
+        JMRGform_layout.addWidget(self.JMRGbtn_action)
+        self.JMRGbody_layout.addWidget(self.JMRGform_card, stretch=3)
+        JMRGright_box = QVBoxLayout()
+        JMRGside_header = QHBoxLayout()
+        self.JMRGlbl_side_title = QLabel('Archivos Procesados')
+        self.JMRGlbl_side_title.setFont(QFont('Segoe UI', 13, QFont.Weight.Bold))
+        self.JMRGlbl_side_count = QLabel('0 archivos')
+        self.JMRGlbl_side_count.setFont(QFont('Segoe UI', 10))
+        JMRGside_header.addWidget(self.JMRGlbl_side_title)
+        JMRGside_header.addStretch()
+        JMRGside_header.addWidget(self.JMRGlbl_side_count)
+        JMRGright_box.addLayout(JMRGside_header)
+        self.JMRGside_card = QFrame()
+        self.JMRGside_card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        JMRGside_card_layout = QVBoxLayout(self.JMRGside_card)
+        JMRGside_card_layout.setContentsMargins(10, 10, 10, 10)
+        JMRGsub_act_header = QHBoxLayout()
+        self.JMRGlbl_act = QLabel('ACTIVIDAD')
+        self.JMRGlbl_act.setFont(QFont('Segoe UI', 9, QFont.Weight.Bold))
+        JMRGsub_act_header.addWidget(self.JMRGlbl_act)
+        JMRGsub_act_header.addStretch()
+        JMRGside_card_layout.addLayout(JMRGsub_act_header)
+        self.JMRGside_table = QTableWidget(0, 2)
+        self.JMRGside_table.setHorizontalHeaderLabels(['ARCHIVO', 'ESTADO'])
+        self.JMRGside_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.JMRGside_table.horizontalHeader().hide()
+        self.JMRGside_table.verticalHeader().setVisible(False)
+        self.JMRGside_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.JMRGside_table.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.JMRGside_table.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
+        self.JMRGside_table.setShowGrid(False)
+        JMRGside_card_layout.addWidget(self.JMRGside_table)
+        self.JMRGlbl_footer = QLabel('la contraseña maestra no se almacena en ningún momento')
+        self.JMRGlbl_footer.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.JMRGlbl_footer.setFont(QFont('Segoe UI', 9))
+        JMRGside_card_layout.addWidget(self.JMRGlbl_footer)
+        JMRGright_box.addWidget(self.JMRGside_card)
+        self.JMRGbody_layout.addLayout(JMRGright_box, stretch=2)
+        self.JMRGmain_layout.addLayout(self.JMRGbody_layout)
+        self.JMRGscroll_area.setWidget(self.JMRGcontainer_widget)
+        JMRGroot_layout.addWidget(self.JMRGscroll_area)
+        self.JMRGapply_theme_style('light')
+        self.JMRGswitch_mode('CIFRAR')
+        self.JMRGload_history()
 
-        self.timer = QTimer(self)
-        self.timer.timeout.connect(self.load_history)
-        self.timer.start(2000)
-
-    def init_ui(self, _autor="J.M.R.G"):
-        root_layout = QVBoxLayout(self)
-        root_layout.setContentsMargins(0, 0, 0, 0)
-
-        self.scroll_area = QScrollArea(self)
-        self.scroll_area.setWidgetResizable(True)
-
-        self.container_widget = QWidget()
-        self.main_layout = QVBoxLayout(self.container_widget)
-        self.main_layout.setContentsMargins(20, 15, 20, 15)
-        self.main_layout.setSpacing(16)
-
-        self.header_layout = QHBoxLayout()
-        header_text = QVBoxLayout()
-
-        self.title = QLabel("Cifrado Seguro de Archivos")
-        self.title.setFont(QFont("Segoe UI", 20, QFont.Weight.Bold))
-
-        self.subtitle = QLabel("Protege, recupera tus archivos en lote y gestiona tu salida de datos.")
-        self.subtitle.setFont(QFont("Segoe UI", 11))
-
-        header_text.addWidget(self.title)
-        header_text.addWidget(self.subtitle)
-
-        self.avatar = QLabel("AD")
-        self.avatar.setFixedSize(38, 38)
-        self.avatar.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.avatar.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
-
-        self.header_layout.addLayout(header_text, stretch=1)
-        self.header_layout.addSpacing(15)
-        self.header_layout.addWidget(self.avatar)
-
-        self.main_layout.addLayout(self.header_layout)
-
-        self.body_layout = QHBoxLayout()
-        self.body_layout.setSpacing(16)
-
-        self.form_card = QFrame()
-        self.form_card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-        form_layout = QVBoxLayout(self.form_card)
-        form_layout.setContentsMargins(16, 16, 16, 16)
-        form_layout.setSpacing(10)
-
-        tabs_layout = QHBoxLayout()
-        tabs_layout.setSpacing(10)
-
-        self.btn_tab_cifrar = QPushButton("Cifrar")
-        self.btn_tab_cifrar.setFixedHeight(36)
-        self.btn_tab_cifrar.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_tab_cifrar.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
-
-        self.btn_tab_decifrar = QPushButton("Descifrar")
-        self.btn_tab_decifrar.setFixedHeight(36)
-        self.btn_tab_decifrar.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_tab_decifrar.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
-
-        self.btn_tab_cifrar.clicked.connect(lambda: self.switch_mode("CIFRAR"))
-        self.btn_tab_decifrar.clicked.connect(lambda: self.switch_mode("DECIFRAR"))
-
-        tabs_layout.addWidget(self.btn_tab_cifrar)
-        tabs_layout.addWidget(self.btn_tab_decifrar)
-        tabs_layout.addStretch()
-
-        form_layout.addLayout(tabs_layout)
-
-        self.lbl_mode_sub = QLabel("Selecciona un archivo y configura la protección.")
-        self.lbl_mode_sub.setFont(QFont("Segoe UI", 10))
-        form_layout.addWidget(self.lbl_mode_sub)
-
-        hash_btns_layout = QHBoxLayout()
-        hash_btns_layout.setSpacing(8)
-
-        self.btn_check_files = QPushButton("Verificar Hash (Archivos)")
-        self.btn_check_files.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_check_files.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
-        self.btn_check_files.clicked.connect(self.verify_file_integrity_batch)
-
-        self.btn_check_folder = QPushButton("Verificar Hash (Carpeta)")
-        self.btn_check_folder.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_check_folder.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
-        self.btn_check_folder.clicked.connect(self.verify_folder_integrity)
-
-        hash_btns_layout.addWidget(self.btn_check_files)
-        hash_btns_layout.addWidget(self.btn_check_folder)
-        form_layout.addLayout(hash_btns_layout)
-
-        self.drop_zone = DropZoneFrame(self)
-        form_layout.addWidget(self.drop_zone)
-
-        list_header_layout = QHBoxLayout()
-        self.lbl_selected_count = QLabel("Archivos seleccionados (0)")
-        self.lbl_selected_count.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
-
-        self.btn_clear_list = QPushButton("Limpiar todo")
-        self.btn_clear_list.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_clear_list.setFont(QFont("Segoe UI", 10))
-        self.btn_clear_list.clicked.connect(self.clear_selected_files)
-
-        list_header_layout.addWidget(self.lbl_selected_count)
-        list_header_layout.addStretch()
-        list_header_layout.addWidget(self.btn_clear_list)
-        form_layout.addLayout(list_header_layout)
-
-        self.file_list_widget = QListWidget()
-        self.file_list_widget.setFixedHeight(95)
-        self.file_list_widget.setFont(QFont("Segoe UI", 10))
-        form_layout.addWidget(self.file_list_widget)
-
-        out_folder_layout = QHBoxLayout()
-        self.lbl_out_folder = QLabel("Guardar en: [Mismo directorio de origen]")
-        self.lbl_out_folder.setFont(QFont("Segoe UI", 10))
-
-        self.btn_select_out = QPushButton("Cambiar Carpeta")
-        self.btn_select_out.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_select_out.setFont(QFont("Segoe UI", 10))
-        self.btn_select_out.clicked.connect(self.select_output_folder)
-
-        out_folder_layout.addWidget(self.lbl_out_folder)
-        out_folder_layout.addStretch()
-        out_folder_layout.addWidget(self.btn_select_out)
-        form_layout.addLayout(out_folder_layout)
-
-        self.lbl_algo = QLabel("Algoritmo de cifrado")
-        self.lbl_algo.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
-        form_layout.addWidget(self.lbl_algo)
-
-        self.combo_algo = QComboBox()
-        self.combo_algo.setFixedHeight(36)
-        self.combo_algo.addItems(["AES-256-GCM", "ChaCha20-Poly1305", "AES-128-CBC"])
-        self.combo_algo.setFont(QFont("Segoe UI", 11))
-        form_layout.addWidget(self.combo_algo)
-
-        self.lbl_pass = QLabel("Contraseña de cifrado")
-        self.lbl_pass.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
-        form_layout.addWidget(self.lbl_pass)
-
-        self.txt_pass = QLineEdit()
-        self.txt_pass.setFixedHeight(36)
-        self.txt_pass.setEchoMode(QLineEdit.EchoMode.Password)
-        self.txt_pass.setPlaceholderText("••••••••••••")
-        self.txt_pass.setFont(QFont("Segoe UI", 11))
-        form_layout.addWidget(self.txt_pass)
-
-        form_layout.addSpacing(4)
-
-        self.btn_action = QPushButton("Cifrar archivo(s)")
-        self.btn_action.setFixedHeight(40)
-        self.btn_action.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
-        self.btn_action.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_action.clicked.connect(self.process_action)
-
-        form_layout.addWidget(self.btn_action)
-
-        self.body_layout.addWidget(self.form_card, stretch=3)
-
-        right_box = QVBoxLayout()
-        side_header = QHBoxLayout()
-        self.lbl_side_title = QLabel("Archivos Procesados")
-        self.lbl_side_title.setFont(QFont("Segoe UI", 13, QFont.Weight.Bold))
-
-        self.lbl_side_count = QLabel("0 archivos")
-        self.lbl_side_count.setFont(QFont("Segoe UI", 10))
-
-        side_header.addWidget(self.lbl_side_title)
-        side_header.addStretch()
-        side_header.addWidget(self.lbl_side_count)
-
-        right_box.addLayout(side_header)
-
-        self.side_card = QFrame()
-        self.side_card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        side_card_layout = QVBoxLayout(self.side_card)
-        side_card_layout.setContentsMargins(10, 10, 10, 10)
-
-        sub_act_header = QHBoxLayout()
-        self.lbl_act = QLabel("ACTIVIDAD")
-        self.lbl_act.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
-
-        sub_act_header.addWidget(self.lbl_act)
-        sub_act_header.addStretch()
-
-        side_card_layout.addLayout(sub_act_header)
-
-        self.side_table = QTableWidget(0, 2)
-        self.side_table.setHorizontalHeaderLabels(["ARCHIVO", "ESTADO"])
-        self.side_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        self.side_table.horizontalHeader().hide()
-        self.side_table.verticalHeader().setVisible(False)
-        self.side_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-        self.side_table.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.side_table.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
-        self.side_table.setShowGrid(False)
-
-        side_card_layout.addWidget(self.side_table)
-
-        self.lbl_footer = QLabel("la contraseña maestra no se almacena en ningún momento")
-        self.lbl_footer.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.lbl_footer.setFont(QFont("Segoe UI", 9))
-
-        side_card_layout.addWidget(self.lbl_footer)
-
-        right_box.addWidget(self.side_card)
-
-        self.body_layout.addLayout(right_box, stretch=2)
-        self.main_layout.addLayout(self.body_layout)
-
-        self.scroll_area.setWidget(self.container_widget)
-        root_layout.addWidget(self.scroll_area)
-
-        self.apply_theme_style("light")
-        self.switch_mode("CIFRAR")
-        self.load_history()
-
-    def show_themed_message(self, icon, title, text, buttons=QMessageBox.StandardButton.Ok, _autor="J.M.R.G"):
-        msg = QMessageBox(self)
-        msg.setIcon(icon)
-        msg.setWindowTitle(title)
-        msg.setText(text)
-        msg.setStandardButtons(buttons)
-
-        if self.current_theme == "light":
-            msg.setStyleSheet("""
-                QMessageBox {
-                    background-color: #ffffff;
-                    color: #000000;
-                    border: 2px solid #000000;
-                }
-                QLabel {
-                    color: #000000;
-                    font-size: 11px;
-                }
-                QPushButton {
-                    background-color: #0078d4;
-                    color: #ffffff;
-                    border: 2px solid #000000;
-                    border-radius: 4px;
-                    padding: 6px 16px;
-                    font-weight: bold;
-                }
-                QPushButton:hover {
-                    background-color: #106ebe;
-                }
-            """)
+    def JMRGshow_themed_message(self, JMRGicon, JMRGtitle, JMRGtext, JMRGbuttons=QMessageBox.StandardButton.Ok):
+        JMRGmsg = QMessageBox(self)
+        JMRGmsg.setIcon(JMRGicon)
+        JMRGmsg.setWindowTitle(JMRGtitle)
+        JMRGmsg.setText(JMRGtext)
+        JMRGmsg.setStandardButtons(JMRGbuttons)
+        if self.JMRGcurrent_theme == 'light':
+            JMRGmsg.setStyleSheet('\n                QMessageBox {\n                    background-color: #ffffff;\n                    color: #000000;\n                    border: 2px solid #000000;\n                }\n                QLabel {\n                    color: #000000;\n                    font-size: 11px;\n                }\n                QPushButton {\n                    background-color: #0078d4;\n                    color: #ffffff;\n                    border: 2px solid #000000;\n                    border-radius: 4px;\n                    padding: 6px 16px;\n                    font-weight: bold;\n                }\n                QPushButton:hover {\n                    background-color: #106ebe;\n                }\n            ')
         else:
-            msg.setStyleSheet("""
-                QMessageBox {
-                    background-color: #111827;
-                    color: #ffffff;
-                    border: 1px solid #1f293d;
-                }
-                QLabel {
-                    color: #ffffff;
-                    font-size: 11px;
-                }
-                QPushButton {
-                    background-color: #122838;
-                    color: #00f2fe;
-                    border: 1px solid #1a3a52;
-                    border-radius: 4px;
-                    padding: 6px 16px;
-                    font-weight: bold;
-                }
-                QPushButton:hover {
-                    background-color: #1b384f;
-                }
-            """)
-        return msg.exec()
+            JMRGmsg.setStyleSheet('\n                QMessageBox {\n                    background-color: #111827;\n                    color: #ffffff;\n                    border: 1px solid #1f293d;\n                }\n                QLabel {\n                    color: #ffffff;\n                    font-size: 11px;\n                }\n                QPushButton {\n                    background-color: #122838;\n                    color: #00f2fe;\n                    border: 1px solid #1a3a52;\n                    border-radius: 4px;\n                    padding: 6px 16px;\n                    font-weight: bold;\n                }\n                QPushButton:hover {\n                    background-color: #1b384f;\n                }\n            ')
+        return JMRGmsg.exec()
 
-    def resizeEvent(self, event, _autor="J.M.R.G"):
-        super().resizeEvent(event)
-        w = event.size().width()
-
-        if w < 750:
-            self.title.setFont(QFont("Segoe UI", 15, QFont.Weight.Bold))
-            self.subtitle.setFont(QFont("Segoe UI", 9))
-            self.side_table.setFont(QFont("Segoe UI", 9))
-            self.body_layout.setDirection(QHBoxLayout.Direction.TopToBottom)
+    def resizeEvent(self, JMRGevent):
+        super().resizeEvent(JMRGevent)
+        JMRGw = JMRGevent.size().width()
+        if JMRGw < 750:
+            self.JMRGtitle.setFont(QFont('Segoe UI', 15, QFont.Weight.Bold))
+            self.JMRGsubtitle.setFont(QFont('Segoe UI', 9))
+            self.JMRGside_table.setFont(QFont('Segoe UI', 9))
+            self.JMRGbody_layout.setDirection(QHBoxLayout.Direction.TopToBottom)
         else:
-            self.title.setFont(QFont("Segoe UI", 20, QFont.Weight.Bold))
-            self.subtitle.setFont(QFont("Segoe UI", 11))
-            self.side_table.setFont(QFont("Segoe UI", 11))
-            self.body_layout.setDirection(QHBoxLayout.Direction.LeftToRight)
+            self.JMRGtitle.setFont(QFont('Segoe UI', 20, QFont.Weight.Bold))
+            self.JMRGsubtitle.setFont(QFont('Segoe UI', 11))
+            self.JMRGside_table.setFont(QFont('Segoe UI', 11))
+            self.JMRGbody_layout.setDirection(QHBoxLayout.Direction.LeftToRight)
 
-    def set_theme(self, theme_key, _autor="J.M.R.G"):
-        self.current_theme = theme_key
-        self.apply_theme_style(theme_key)
-        self.switch_mode(self.current_mode)
-        self.refresh_file_list_ui()
-        self.load_history()
+    def JMRGset_theme(self, JMRGtheme_key):
+        self.JMRGcurrent_theme = JMRGtheme_key
+        self.JMRGapply_theme_style(JMRGtheme_key)
+        self.JMRGswitch_mode(self.JMRGcurrent_mode)
+        self.JMRGrefresh_file_list_ui()
+        self.JMRGload_history()
 
-    def apply_theme_style(self, theme, _autor="J.M.R.G"):
-        tooltip_style = """
-            QToolTip {
-                background-color: #111827;
-                color: #ffffff;
-                border: 1px solid #374151;
-                border-radius: 4px;
-                padding: 6px 10px;
-                font-size: 11px;
-            }
-        """ if theme != "light" else """
-            QToolTip {
-                background-color: #ffffff;
-                color: #000000;
-                border: 1px solid #000000;
-                border-radius: 4px;
-                padding: 6px 10px;
-                font-size: 11px;
-            }
-        """
-
-        if theme == "light":
-            self.setStyleSheet(f"background-color: #f3f4f6; {tooltip_style}")
-            self.container_widget.setStyleSheet("background-color: transparent;")
-
-            self.scroll_area.setStyleSheet("""
-                QScrollArea { background-color: transparent; border: none; }
-                QScrollBar:vertical { background: transparent; width: 8px; border-radius: 4px; }
-                QScrollBar::handle:vertical { background: #000000; border-radius: 4px; }
-            """)
-            self.title.setStyleSheet("color: #000000; background: transparent; border: none;")
-            self.subtitle.setStyleSheet("color: #333333; background: transparent; border: none;")
-            self.lbl_mode_sub.setStyleSheet("color: #4b5563; background: transparent; border: none;")
-            self.lbl_selected_count.setStyleSheet("color: #000000; background: transparent; border: none;")
-            self.lbl_out_folder.setStyleSheet("color: #4b5563; background: transparent; border: none;")
-            self.lbl_algo.setStyleSheet("color: #000000; background: transparent; border: none;")
-            self.lbl_pass.setStyleSheet("color: #000000; background: transparent; border: none;")
-            self.lbl_side_title.setStyleSheet("color: #000000; background: transparent; border: none;")
-            self.lbl_side_count.setStyleSheet("color: #4b5563; background: transparent; border: none;")
-            self.lbl_act.setStyleSheet("color: #4b5563; background: transparent; border: none;")
-            self.lbl_footer.setStyleSheet("color: #6b7280; background: transparent; border: none;")
-
-            self.avatar.setStyleSheet(
-                "background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 8px;")
-
-            card_style = "background-color: #ffffff; border: 2px solid #000000; border-radius: 8px;"
-            self.form_card.setStyleSheet(card_style)
-            self.side_card.setStyleSheet(f"QFrame {{ {card_style} padding: 10px; }}")
-
-            self.drop_zone.setStyleSheet("""
-                QFrame { background-color: #ffffff; border: 2px dashed #000000; border-radius: 8px; }
-                QFrame:hover { background-color: #f3f4f6; border-color: #0078d4; }
-            """)
-            self.drop_zone.lbl_main.setStyleSheet("color: #000000; background: transparent; border: none;")
-            self.drop_zone.lbl_sub.setStyleSheet("color: #4b5563; background: transparent; border: none;")
-
-            self.btn_check_files.setStyleSheet("""
-                QPushButton { background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 6px; padding: 4px 8px; }
-                QPushButton:hover { background-color: #106ebe; }
-            """)
-            self.btn_check_folder.setStyleSheet("""
-                QPushButton { background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 6px; padding: 4px 8px; }
-                QPushButton:hover { background-color: #106ebe; }
-            """)
-            self.btn_clear_list.setStyleSheet("color: #d32f2f; background: transparent; border: none;")
-            self.btn_select_out.setStyleSheet("""
-                QPushButton { background-color: #ffffff; color: #000000; border: 2px solid #000000; border-radius: 4px; padding: 2px 8px; }
-                QPushButton:hover { background-color: #e5e7eb; }
-            """)
-
-            self.file_list_widget.setStyleSheet("""
-                QListWidget { background-color: #ffffff; border: 2px solid #000000; border-radius: 6px; color: #000000; }
-                QListWidget::item { border-bottom: 1px solid #e5e7eb; }
-            """)
-
-            self.combo_algo.setStyleSheet("""
-                QComboBox { background-color: #ffffff; border: 2px solid #000000; border-radius: 6px; color: #000000; padding-left: 10px; }
-                QComboBox QAbstractItemView { background-color: #ffffff; color: #000000; selection-background-color: #0078d4; }
-            """)
-
-            self.txt_pass.setStyleSheet("""
-                QLineEdit { background-color: #ffffff; border: 2px solid #000000; border-radius: 6px; color: #000000; padding-left: 10px; }
-                QLineEdit:focus { border-color: #0078d4; }
-            """)
-
-            self.side_table.setStyleSheet("""
-                QTableWidget { background-color: transparent; border: none; color: #000000; outline: none; }
-                QTableWidget::item { border-bottom: 1px solid #e5e7eb; padding: 6px 4px; }
-                QTableWidget::item:selected { background-color: transparent; color: #000000; }
-                QTableWidget::item:hover { background-color: transparent; }
-            """)
-
+    def JMRGapply_theme_style(self, JMRGtheme):
+        JMRGtooltip_style = '\n            QToolTip {\n                background-color: #111827;\n                color: #ffffff;\n                border: 1px solid #374151;\n                border-radius: 4px;\n                padding: 6px 10px;\n                font-size: 11px;\n            }\n        ' if JMRGtheme != 'light' else '\n            QToolTip {\n                background-color: #ffffff;\n                color: #000000;\n                border: 1px solid #000000;\n                border-radius: 4px;\n                padding: 6px 10px;\n                font-size: 11px;\n            }\n        '
+        if JMRGtheme == 'light':
+            self.setStyleSheet(f'background-color: #f3f4f6; {JMRGtooltip_style}')
+            self.JMRGcontainer_widget.setStyleSheet('background-color: transparent;')
+            self.JMRGscroll_area.setStyleSheet('\n                QScrollArea { background-color: transparent; border: none; }\n                QScrollBar:vertical { background: transparent; width: 8px; border-radius: 4px; }\n                QScrollBar::handle:vertical { background: #000000; border-radius: 4px; }\n            ')
+            self.JMRGtitle.setStyleSheet('color: #000000; background: transparent; border: none;')
+            self.JMRGsubtitle.setStyleSheet('color: #333333; background: transparent; border: none;')
+            self.JMRGlbl_mode_sub.setStyleSheet('color: #4b5563; background: transparent; border: none;')
+            self.JMRGlbl_selected_count.setStyleSheet('color: #000000; background: transparent; border: none;')
+            self.JMRGlbl_out_folder.setStyleSheet('color: #4b5563; background: transparent; border: none;')
+            self.JMRGlbl_algo.setStyleSheet('color: #000000; background: transparent; border: none;')
+            self.JMRGlbl_pass.setStyleSheet('color: #000000; background: transparent; border: none;')
+            self.JMRGlbl_side_title.setStyleSheet('color: #000000; background: transparent; border: none;')
+            self.JMRGlbl_side_count.setStyleSheet('color: #4b5563; background: transparent; border: none;')
+            self.JMRGlbl_act.setStyleSheet('color: #4b5563; background: transparent; border: none;')
+            self.JMRGlbl_footer.setStyleSheet('color: #6b7280; background: transparent; border: none;')
+            self.JMRGavatar.setStyleSheet('background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 8px;')
+            JMRGcard_style = 'background-color: #ffffff; border: 2px solid #000000; border-radius: 8px;'
+            self.JMRGform_card.setStyleSheet(JMRGcard_style)
+            self.JMRGside_card.setStyleSheet(f'QFrame {{ {JMRGcard_style} padding: 10px; }}')
+            self.JMRGdrop_zone.setStyleSheet('\n                QFrame { background-color: #ffffff; border: 2px dashed #000000; border-radius: 8px; }\n                QFrame:hover { background-color: #f3f4f6; border-color: #0078d4; }\n            ')
+            self.JMRGdrop_zone.JMRGlbl_main.setStyleSheet('color: #000000; background: transparent; border: none;')
+            self.JMRGdrop_zone.JMRGlbl_sub.setStyleSheet('color: #4b5563; background: transparent; border: none;')
+            self.JMRGbtn_check_files.setStyleSheet('\n                QPushButton { background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 6px; padding: 4px 8px; }\n                QPushButton:hover { background-color: #106ebe; }\n            ')
+            self.JMRGbtn_check_folder.setStyleSheet('\n                QPushButton { background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 6px; padding: 4px 8px; }\n                QPushButton:hover { background-color: #106ebe; }\n            ')
+            self.JMRGbtn_clear_list.setStyleSheet('color: #d32f2f; background: transparent; border: none;')
+            self.JMRGbtn_select_out.setStyleSheet('\n                QPushButton { background-color: #ffffff; color: #000000; border: 2px solid #000000; border-radius: 4px; padding: 2px 8px; }\n                QPushButton:hover { background-color: #e5e7eb; }\n            ')
+            self.JMRGfile_list_widget.setStyleSheet('\n                QListWidget { background-color: #ffffff; border: 2px solid #000000; border-radius: 6px; color: #000000; }\n                QListWidget::item { border-bottom: 1px solid #e5e7eb; }\n            ')
+            self.JMRGcombo_algo.setStyleSheet('\n                QComboBox { background-color: #ffffff; border: 2px solid #000000; border-radius: 6px; color: #000000; padding-left: 10px; }\n                QComboBox QAbstractItemView { background-color: #ffffff; color: #000000; selection-background-color: #0078d4; }\n            ')
+            self.JMRGtxt_pass.setStyleSheet('\n                QLineEdit { background-color: #ffffff; border: 2px solid #000000; border-radius: 6px; color: #000000; padding-left: 10px; }\n                QLineEdit:focus { border-color: #0078d4; }\n            ')
+            self.JMRGside_table.setStyleSheet('\n                QTableWidget { background-color: transparent; border: none; color: #000000; outline: none; }\n                QTableWidget::item { border-bottom: 1px solid #e5e7eb; padding: 6px 4px; }\n                QTableWidget::item:selected { background-color: transparent; color: #000000; }\n                QTableWidget::item:hover { background-color: transparent; }\n            ')
         else:
-            self.setStyleSheet(f"background-color: #0b0f17; {tooltip_style}")
-            self.container_widget.setStyleSheet("background-color: #0b0f17;")
+            self.setStyleSheet(f'background-color: #0b0f17; {JMRGtooltip_style}')
+            self.JMRGcontainer_widget.setStyleSheet('background-color: #0b0f17;')
+            self.JMRGscroll_area.setStyleSheet('\n                QScrollArea { background-color: #0b0f17; border: none; }\n                QScrollBar:vertical { background: #0b111e; width: 8px; border-radius: 4px; }\n                QScrollBar::handle:vertical { background: #1f293d; border-radius: 4px; }\n                QScrollBar::handle:vertical:hover { background: #00f2fe; }\n            ')
+            self.JMRGtitle.setStyleSheet('color: #ffffff; background: transparent; border: none;')
+            self.JMRGsubtitle.setStyleSheet('color: #6c7d93; background: transparent; border: none;')
+            self.JMRGlbl_mode_sub.setStyleSheet('color: #6c7d93; background: transparent; border: none;')
+            self.JMRGlbl_selected_count.setStyleSheet('color: #8fa0c0; background: transparent; border: none;')
+            self.JMRGlbl_out_folder.setStyleSheet('color: #6c7d93; background: transparent; border: none;')
+            self.JMRGlbl_algo.setStyleSheet('color: #ffffff; background: transparent; border: none;')
+            self.JMRGlbl_pass.setStyleSheet('color: #ffffff; background: transparent; border: none;')
+            self.JMRGlbl_side_title.setStyleSheet('color: #ffffff; background: transparent; border: none;')
+            self.JMRGlbl_side_count.setStyleSheet('color: #6c7d93; background: transparent; border: none;')
+            self.JMRGlbl_act.setStyleSheet('color: #5c6b89; background: transparent; border: none;')
+            self.JMRGlbl_footer.setStyleSheet('color: #3b495e; background: transparent; border: none;')
+            self.JMRGavatar.setStyleSheet('background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 8px;')
+            JMRGcard_style = 'background-color: #111827; border: 1px solid #1f293d; border-radius: 8px;'
+            self.JMRGform_card.setStyleSheet(JMRGcard_style)
+            self.JMRGside_card.setStyleSheet(f'QFrame {{ {JMRGcard_style} padding: 10px; }}')
+            self.JMRGdrop_zone.setStyleSheet('\n                QFrame { background-color: #0b111e; border: 2px dashed #1f293d; border-radius: 10px; }\n                QFrame:hover { border-color: #00f2fe; background-color: #0d1627; }\n            ')
+            self.JMRGdrop_zone.JMRGlbl_main.setStyleSheet('color: #ffffff; background: transparent; border: none;')
+            self.JMRGdrop_zone.JMRGlbl_sub.setStyleSheet('color: #5c6b89; background: transparent; border: none;')
+            self.JMRGbtn_check_files.setStyleSheet('\n                QPushButton { background-color: #122838; color: #00e6a8; border: 1px solid #1a3a52; border-radius: 6px; padding: 4px 8px; }\n                QPushButton:hover { background-color: #1a384e; }\n            ')
+            self.JMRGbtn_check_folder.setStyleSheet('\n                QPushButton { background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 6px; padding: 4px 8px; }\n                QPushButton:hover { background-color: #1a384e; }\n            ')
+            self.JMRGbtn_clear_list.setStyleSheet('color: #ff5252; background: transparent; border: none;')
+            self.JMRGbtn_select_out.setStyleSheet('\n                QPushButton { background-color: #142334; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 4px; padding: 2px 8px; }\n                QPushButton:hover { background-color: #1b384f; }\n            ')
+            self.JMRGfile_list_widget.setStyleSheet('\n                QListWidget { background-color: #0b111e; border: 1px solid #1f293d; border-radius: 6px; color: #c9d1d9; }\n                QListWidget::item { border-bottom: 1px solid #121c2d; }\n            ')
+            self.JMRGcombo_algo.setStyleSheet('\n                QComboBox { background-color: #0b111e; border: 1px solid #1f293d; border-radius: 6px; color: #ffffff; padding-left: 10px; }\n                QComboBox QAbstractItemView { background-color: #111827; color: #ffffff; }\n            ')
+            self.JMRGtxt_pass.setStyleSheet('\n                QLineEdit { background-color: #0b111e; border: 1px solid #1f293d; border-radius: 6px; color: #ffffff; padding-left: 10px; }\n                QLineEdit:focus { border-color: #00f2fe; }\n            ')
+            self.JMRGside_table.setStyleSheet('\n                QTableWidget { background-color: transparent; border: none; color: #c9d1d9; outline: none; }\n                QTableWidget::item { border-bottom: 1px solid #182232; padding: 6px 4px; }\n                QTableWidget::item:selected { background-color: transparent; color: #c9d1d9; }\n                QTableWidget::item:hover { background-color: transparent; }\n            ')
 
-            self.scroll_area.setStyleSheet("""
-                QScrollArea { background-color: #0b0f17; border: none; }
-                QScrollBar:vertical { background: #0b111e; width: 8px; border-radius: 4px; }
-                QScrollBar::handle:vertical { background: #1f293d; border-radius: 4px; }
-                QScrollBar::handle:vertical:hover { background: #00f2fe; }
-            """)
-            self.title.setStyleSheet("color: #ffffff; background: transparent; border: none;")
-            self.subtitle.setStyleSheet("color: #6c7d93; background: transparent; border: none;")
-            self.lbl_mode_sub.setStyleSheet("color: #6c7d93; background: transparent; border: none;")
-            self.lbl_selected_count.setStyleSheet("color: #8fa0c0; background: transparent; border: none;")
-            self.lbl_out_folder.setStyleSheet("color: #6c7d93; background: transparent; border: none;")
-            self.lbl_algo.setStyleSheet("color: #ffffff; background: transparent; border: none;")
-            self.lbl_pass.setStyleSheet("color: #ffffff; background: transparent; border: none;")
-            self.lbl_side_title.setStyleSheet("color: #ffffff; background: transparent; border: none;")
-            self.lbl_side_count.setStyleSheet("color: #6c7d93; background: transparent; border: none;")
-            self.lbl_act.setStyleSheet("color: #5c6b89; background: transparent; border: none;")
-            self.lbl_footer.setStyleSheet("color: #3b495e; background: transparent; border: none;")
+    def JMRGadd_files_to_list(self, JMRGfile_paths):
+        for JMRGpath in JMRGfile_paths:
+            if JMRGpath not in self.JMRGselected_files and os.path.isfile(JMRGpath):
+                self.JMRGselected_files.append(JMRGpath)
+        self.JMRGrefresh_file_list_ui()
 
-            self.avatar.setStyleSheet(
-                "background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 8px;")
+    def JMRGremove_file_path(self, JMRGfile_path):
+        if JMRGfile_path in self.JMRGselected_files:
+            self.JMRGselected_files.remove(JMRGfile_path)
+        if JMRGfile_path.endswith('.enc'):
+            file_protector.unprotect_file_for_app(JMRGfile_path)
+        self.JMRGrefresh_file_list_ui()
 
-            card_style = "background-color: #111827; border: 1px solid #1f293d; border-radius: 8px;"
-            self.form_card.setStyleSheet(card_style)
-            self.side_card.setStyleSheet(f"QFrame {{ {card_style} padding: 10px; }}")
-
-            self.drop_zone.setStyleSheet("""
-                QFrame { background-color: #0b111e; border: 2px dashed #1f293d; border-radius: 10px; }
-                QFrame:hover { border-color: #00f2fe; background-color: #0d1627; }
-            """)
-            self.drop_zone.lbl_main.setStyleSheet("color: #ffffff; background: transparent; border: none;")
-            self.drop_zone.lbl_sub.setStyleSheet("color: #5c6b89; background: transparent; border: none;")
-
-            self.btn_check_files.setStyleSheet("""
-                QPushButton { background-color: #122838; color: #00e6a8; border: 1px solid #1a3a52; border-radius: 6px; padding: 4px 8px; }
-                QPushButton:hover { background-color: #1a384e; }
-            """)
-            self.btn_check_folder.setStyleSheet("""
-                QPushButton { background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 6px; padding: 4px 8px; }
-                QPushButton:hover { background-color: #1a384e; }
-            """)
-            self.btn_clear_list.setStyleSheet("color: #ff5252; background: transparent; border: none;")
-            self.btn_select_out.setStyleSheet("""
-                QPushButton { background-color: #142334; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 4px; padding: 2px 8px; }
-                QPushButton:hover { background-color: #1b384f; }
-            """)
-
-            self.file_list_widget.setStyleSheet("""
-                QListWidget { background-color: #0b111e; border: 1px solid #1f293d; border-radius: 6px; color: #c9d1d9; }
-                QListWidget::item { border-bottom: 1px solid #121c2d; }
-            """)
-
-            self.combo_algo.setStyleSheet("""
-                QComboBox { background-color: #0b111e; border: 1px solid #1f293d; border-radius: 6px; color: #ffffff; padding-left: 10px; }
-                QComboBox QAbstractItemView { background-color: #111827; color: #ffffff; }
-            """)
-
-            self.txt_pass.setStyleSheet("""
-                QLineEdit { background-color: #0b111e; border: 1px solid #1f293d; border-radius: 6px; color: #ffffff; padding-left: 10px; }
-                QLineEdit:focus { border-color: #00f2fe; }
-            """)
-
-            self.side_table.setStyleSheet("""
-                QTableWidget { background-color: transparent; border: none; color: #c9d1d9; outline: none; }
-                QTableWidget::item { border-bottom: 1px solid #182232; padding: 6px 4px; }
-                QTableWidget::item:selected { background-color: transparent; color: #c9d1d9; }
-                QTableWidget::item:hover { background-color: transparent; }
-            """)
-
-    def add_files_to_list(self, file_paths, _autor="J.M.R.G"):
-        for path in file_paths:
-            if path not in self.selected_files and os.path.isfile(path):
-                self.selected_files.append(path)
-
-        self.refresh_file_list_ui()
-
-    def remove_file_path(self, file_path, _autor="J.M.R.G"):
-        if file_path in self.selected_files:
-            self.selected_files.remove(file_path)
-
-        if file_path.endswith(".enc"):
-            file_protector.unprotect_file_for_app(file_path)
-
-        self.refresh_file_list_ui()
-
-    def open_file_in_explorer(self, file_path, _autor="J.M.R.G"):
-        if not os.path.exists(file_path):
-            self.show_themed_message(QMessageBox.Icon.Warning, "Archivo no encontrado",
-                                     "El archivo seleccionado ya no existe en el disco.")
+    def JMRGopen_file_in_explorer(self, JMRGfile_path):
+        if not os.path.exists(JMRGfile_path):
+            self.JMRGshow_themed_message(QMessageBox.Icon.Warning, 'Archivo no encontrado', 'El archivo seleccionado ya no existe en el disco.')
             return
-
-        norm_path = os.path.normpath(file_path)
+        JMRGnorm_path = os.path.normpath(JMRGfile_path)
         try:
-            if sys.platform == "win32":
-                subprocess.run(["explorer", "/select,", norm_path], check=False)
-            elif sys.platform == "darwin":
-                subprocess.run(["open", "-R", norm_path], check=False)
+            if sys.platform == 'win32':
+                subprocess.run(['explorer', '/select,', JMRGnorm_path], check=False)
+            elif sys.platform == 'darwin':
+                subprocess.run(['open', '-R', JMRGnorm_path], check=False)
             else:
-                folder = os.path.dirname(norm_path)
-                subprocess.run(["xdg-open", folder], check=False)
-        except Exception as e:
-            self.show_themed_message(QMessageBox.Icon.Critical, "Error del Sistema",
-                                     f"No se pudo abrir el explorador de archivos:\n{e}")
+                JMRGfolder = os.path.dirname(JMRGnorm_path)
+                subprocess.run(['xdg-open', JMRGfolder], check=False)
+        except Exception as JMRGe:
+            self.JMRGshow_themed_message(QMessageBox.Icon.Critical, 'Error del Sistema', f'No se pudo abrir el explorador de archivos:\n{JMRGe}')
 
-    def clear_selected_files(self, _autor="J.M.R.G"):
-        self.selected_files = []
-        self.refresh_file_list_ui()
+    def JMRGclear_selected_files(self):
+        self.JMRGselected_files = []
+        self.JMRGrefresh_file_list_ui()
 
-    def refresh_file_list_ui(self, _autor="J.M.R.G"):
-        self.file_list_widget.clear()
-        is_light = (self.current_theme == "light")
+    def JMRGrefresh_file_list_ui(self):
+        self.JMRGfile_list_widget.clear()
+        JMRGis_light = self.JMRGcurrent_theme == 'light'
+        for JMRGpath in self.JMRGselected_files:
+            JMRGfile_name = os.path.basename(JMRGpath)
+            JMRGitem_widget = QWidget()
+            JMRGitem_layout = QHBoxLayout(JMRGitem_widget)
+            JMRGitem_layout.setContentsMargins(8, 2, 8, 2)
+            JMRGitem_layout.setSpacing(6)
+            JMRGlbl_name = QLabel(JMRGfile_name)
+            JMRGlbl_name.setFont(QFont('Segoe UI', 10))
+            JMRGlbl_name.setToolTip(JMRGpath)
+            JMRGlbl_name.setStyleSheet(f"color: {('#000000' if JMRGis_light else '#c9d1d9')}; background: transparent; border: none;")
+            JMRGbtn_open = QPushButton('Ver archivo')
+            JMRGbtn_open.setCursor(Qt.CursorShape.PointingHandCursor)
+            JMRGbtn_open.setFont(QFont('Segoe UI', 9, QFont.Weight.Bold))
+            JMRGbtn_open.setStyleSheet(f"\n                QPushButton {{\n                    color: {('#0078d4' if JMRGis_light else '#00f2fe')};\n                    background: transparent;\n                    border: none;\n                    padding: 2px 6px;\n                }}\n                QPushButton:hover {{\n                    text-decoration: underline;\n                }}\n            ")
+            JMRGbtn_open.clicked.connect(lambda JMRG_, JMRGp=JMRGpath: self.JMRGopen_file_in_explorer(JMRGp))
+            JMRGbtn_delete = QPushButton('Eliminar')
+            JMRGbtn_delete.setCursor(Qt.CursorShape.PointingHandCursor)
+            JMRGbtn_delete.setFont(QFont('Segoe UI', 9, QFont.Weight.Bold))
+            JMRGbtn_delete.setStyleSheet(f"\n                QPushButton {{\n                    color: {('#d32f2f' if JMRGis_light else '#ff5252')};\n                    background: transparent;\n                    border: none;\n                    padding: 2px 6px;\n                }}\n                QPushButton:hover {{\n                    text-decoration: underline;\n                }}\n            ")
+            JMRGbtn_delete.clicked.connect(lambda JMRG_, JMRGp=JMRGpath: self.JMRGremove_file_path(JMRGp))
+            JMRGitem_layout.addWidget(JMRGlbl_name, stretch=1)
+            JMRGitem_layout.addWidget(JMRGbtn_open)
+            JMRGitem_layout.addWidget(JMRGbtn_delete)
+            JMRGlist_item = QListWidgetItem(self.JMRGfile_list_widget)
+            JMRGlist_item.setSizeHint(JMRGitem_widget.sizeHint())
+            self.JMRGfile_list_widget.addItem(JMRGlist_item)
+            self.JMRGfile_list_widget.setItemWidget(JMRGlist_item, JMRGitem_widget)
+        self.JMRGlbl_selected_count.setText(f'Archivos seleccionados ({len(self.JMRGselected_files)})')
 
-        for path in self.selected_files:
-            file_name = os.path.basename(path)
-
-            item_widget = QWidget()
-            item_layout = QHBoxLayout(item_widget)
-            item_layout.setContentsMargins(8, 2, 8, 2)
-            item_layout.setSpacing(6)
-
-            lbl_name = QLabel(file_name)
-            lbl_name.setFont(QFont("Segoe UI", 10))
-            lbl_name.setToolTip(path)
-            lbl_name.setStyleSheet(
-                f"color: {'#000000' if is_light else '#c9d1d9'}; background: transparent; border: none;")
-
-            btn_open = QPushButton("Ver archivo")
-            btn_open.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn_open.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
-            btn_open.setStyleSheet(f"""
-                QPushButton {{
-                    color: {"#0078d4" if is_light else "#00f2fe"};
-                    background: transparent;
-                    border: none;
-                    padding: 2px 6px;
-                }}
-                QPushButton:hover {{
-                    text-decoration: underline;
-                }}
-            """)
-            btn_open.clicked.connect(lambda _, p=path: self.open_file_in_explorer(p))
-
-            btn_delete = QPushButton("Eliminar")
-            btn_delete.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn_delete.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
-            btn_delete.setStyleSheet(f"""
-                QPushButton {{
-                    color: {"#d32f2f" if is_light else "#ff5252"};
-                    background: transparent;
-                    border: none;
-                    padding: 2px 6px;
-                }}
-                QPushButton:hover {{
-                    text-decoration: underline;
-                }}
-            """)
-            btn_delete.clicked.connect(lambda _, p=path: self.remove_file_path(p))
-
-            item_layout.addWidget(lbl_name, stretch=1)
-            item_layout.addWidget(btn_open)
-            item_layout.addWidget(btn_delete)
-
-            list_item = QListWidgetItem(self.file_list_widget)
-            list_item.setSizeHint(item_widget.sizeHint())
-            self.file_list_widget.addItem(list_item)
-            self.file_list_widget.setItemWidget(list_item, item_widget)
-
-        self.lbl_selected_count.setText(f"Archivos seleccionados ({len(self.selected_files)})")
-
-    def select_output_folder(self, _autor="J.M.R.G"):
-        folder = QFileDialog.getExistingDirectory(self, "Seleccionar carpeta de salida")
-        if folder:
-            self.output_folder = folder
-            self.lbl_out_folder.setText(f"Guardar en: {folder}")
+    def JMRGselect_output_folder(self):
+        JMRGfolder = QFileDialog.getExistingDirectory(self, 'Seleccionar carpeta de salida')
+        if JMRGfolder:
+            self.JMRGoutput_folder = JMRGfolder
+            self.JMRGlbl_out_folder.setText(f'Guardar en: {JMRGfolder}')
         else:
-            self.output_folder = ""
-            self.lbl_out_folder.setText("Guardar en: [Mismo directorio de origen]")
+            self.JMRGoutput_folder = ''
+            self.JMRGlbl_out_folder.setText('Guardar en: [Mismo directorio de origen]')
 
-    def verify_file_integrity_batch(self, _autor="J.M.R.G"):
-        if not self.selected_files:
-            file_paths, _ = QFileDialog.getOpenFileNames(
-                self, "Seleccionar archivo(s) para verificar integridad", "", "Todos los archivos (*.*)"
-            )
-            if not file_paths:
+    def JMRGverify_file_integrity_batch(self):
+        if not self.JMRGselected_files:
+            JMRGfile_paths, JMRG_ = QFileDialog.getOpenFileNames(self, 'Seleccionar archivo(s) para verificar integridad', '', 'Todos los archivos (*.*)')
+            if not JMRGfile_paths:
                 return
-            files_to_process = file_paths
+            JMRGfiles_to_process = JMRGfile_paths
         else:
-            files_to_process = self.selected_files
+            JMRGfiles_to_process = self.JMRGselected_files
+        self.JMRG_process_hashes_list(JMRGfiles_to_process, JMRGtitle='Verificación de Archivos')
 
-        self._process_hashes_list(files_to_process, title="Verificación de Archivos")
-
-    def verify_folder_integrity(self, _autor="J.M.R.G"):
-        folder_path = QFileDialog.getExistingDirectory(
-            self, "Seleccionar carpeta para verificar integridad"
-        )
-        if not folder_path:
+    def JMRGverify_folder_integrity(self):
+        JMRGfolder_path = QFileDialog.getExistingDirectory(self, 'Seleccionar carpeta para verificar integridad')
+        if not JMRGfolder_path:
             return
-
-        all_files = []
-        for root, _, files in os.walk(folder_path):
-            for file in files:
-                all_files.append(os.path.join(root, file))
-
-        if not all_files:
-            self.show_themed_message(QMessageBox.Icon.Warning, "Carpeta Vacía",
-                                     "La carpeta seleccionada no contiene archivos.")
+        JMRGall_files = []
+        for JMRGroot, JMRG_, JMRGfiles in os.walk(JMRGfolder_path):
+            for JMRGfile in JMRGfiles:
+                JMRGall_files.append(os.path.join(JMRGroot, JMRGfile))
+        if not JMRGall_files:
+            self.JMRGshow_themed_message(QMessageBox.Icon.Warning, 'Carpeta Vacía', 'La carpeta seleccionada no contiene archivos.')
             return
+        self.JMRG_process_hashes_list(JMRGall_files, JMRGtitle=f'Verificación de Carpeta ({os.path.basename(JMRGfolder_path)})')
 
-        self._process_hashes_list(all_files, title=f"Verificación de Carpeta ({os.path.basename(folder_path)})")
-
-    def _process_hashes_list(self, file_paths, title, _autor="J.M.R.G"):
+    def JMRG_process_hashes_list(self, JMRGfile_paths, JMRGtitle):
         try:
             try:
-                usuario_actual = os.getlogin()
+                JMRGusuario_actual = os.getlogin()
             except Exception:
-                usuario_actual = "Admin"
-
-            count_ok = 0
-
-            for path in file_paths:
-                if not os.path.isfile(path):
+                JMRGusuario_actual = 'Admin'
+            JMRGcount_ok = 0
+            for JMRGpath in JMRGfile_paths:
+                if not os.path.isfile(JMRGpath):
                     continue
+                JMRGsha256_hash = hashlib.sha256()
+                with open(JMRGpath, 'rb') as JMRGf:
+                    for JMRGbyte_block in iter(lambda: JMRGf.read(65536), b''):
+                        JMRGsha256_hash.update(JMRGbyte_block)
+                JMRGfile_hash = JMRGsha256_hash.hexdigest()
+                JMRGfile_name = os.path.basename(JMRGpath)
+                database.JMRGlog_event(JMRGtipo='INTEGRIDAD', JMRGdetalle_archivo=f'{JMRGfile_name} (SHA256: {JMRGfile_hash[:8]}...)', JMRGusuario=JMRGusuario_actual, JMRGestado='Exitoso')
+                JMRGcount_ok += 1
+            self.JMRGload_history()
+            self.JMRGshow_themed_message(QMessageBox.Icon.Information, JMRGtitle, f'Se procesaron <b>{JMRGcount_ok:,}</b> archivo(s) correctamente con verificación Hash SHA-256.')
+        except Exception as JMRGe:
+            self.JMRGshow_themed_message(QMessageBox.Icon.Critical, 'Error de Integridad', f'Error comprobando la lista de archivos:\n{JMRGe}')
 
-                sha256_hash = hashlib.sha256()
-                with open(path, "rb") as f:
-                    for byte_block in iter(lambda: f.read(65536), b""):
-                        sha256_hash.update(byte_block)
-
-                file_hash = sha256_hash.hexdigest()
-                file_name = os.path.basename(path)
-
-                database.log_event(
-                    tipo="INTEGRIDAD",
-                    detalle_archivo=f"{file_name} (SHA256: {file_hash[:8]}...)",
-                    usuario=usuario_actual,
-                    estado="Exitoso"
-                )
-                count_ok += 1
-
-            self.load_history()
-
-            self.show_themed_message(
-                QMessageBox.Icon.Information,
-                title,
-                f"Se procesaron <b>{count_ok:,}</b> archivo(s) correctamente con verificación Hash SHA-256."
-            )
-
-        except Exception as e:
-            self.show_themed_message(QMessageBox.Icon.Critical, "Error de Integridad",
-                                     f"Error comprobando la lista de archivos:\n{e}")
-
-    def switch_mode(self, mode, _autor="J.M.R.G"):
-        self.current_mode = mode
-        is_light = (self.current_theme == "light")
-
-        if mode == "CIFRAR":
-            if is_light:
-                self.btn_tab_cifrar.setStyleSheet("""
-                    QPushButton { background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 6px; padding: 0 20px; }
-                """)
-                self.btn_tab_decifrar.setStyleSheet("""
-                    QPushButton { background-color: #ffffff; color: #000000; border: 2px solid #000000; border-radius: 6px; padding: 0 20px; }
-                """)
-                self.btn_action.setStyleSheet("""
-                    QPushButton { background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 8px; }
-                    QPushButton:hover { background-color: #106ebe; }
-                """)
+    def JMRGswitch_mode(self, JMRGmode):
+        self.JMRGcurrent_mode = JMRGmode
+        JMRGis_light = self.JMRGcurrent_theme == 'light'
+        if JMRGmode == 'CIFRAR':
+            if JMRGis_light:
+                self.JMRGbtn_tab_cifrar.setStyleSheet('\n                    QPushButton { background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 6px; padding: 0 20px; }\n                ')
+                self.JMRGbtn_tab_decifrar.setStyleSheet('\n                    QPushButton { background-color: #ffffff; color: #000000; border: 2px solid #000000; border-radius: 6px; padding: 0 20px; }\n                ')
+                self.JMRGbtn_action.setStyleSheet('\n                    QPushButton { background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 8px; }\n                    QPushButton:hover { background-color: #106ebe; }\n                ')
             else:
-                self.btn_tab_cifrar.setStyleSheet("""
-                    QPushButton { background-color: #00e6a8; color: #0b111e; border: none; border-radius: 6px; padding: 0 20px; }
-                """)
-                self.btn_tab_decifrar.setStyleSheet("""
-                    QPushButton { background-color: #121c2d; color: #6c7d93; border: 1px solid #1f293d; border-radius: 6px; padding: 0 20px; }
-                """)
-                self.btn_action.setStyleSheet("""
-                    QPushButton { background-color: #00e6a8; color: #0b111e; border: none; border-radius: 8px; }
-                    QPushButton:hover { background-color: #00f2fe; }
-                """)
-
-            self.lbl_mode_sub.setText("Selecciona uno o varios archivos y configura la protección.")
-            self.lbl_algo.setVisible(True)
-            self.combo_algo.setVisible(True)
-            self.lbl_pass.setText("Contraseña de cifrado")
-            self.btn_action.setText("Cifrar archivo(s)")
-            self.lbl_side_title.setText("Archivos Cifrados")
-
+                self.JMRGbtn_tab_cifrar.setStyleSheet('\n                    QPushButton { background-color: #00e6a8; color: #0b111e; border: none; border-radius: 6px; padding: 0 20px; }\n                ')
+                self.JMRGbtn_tab_decifrar.setStyleSheet('\n                    QPushButton { background-color: #121c2d; color: #6c7d93; border: 1px solid #1f293d; border-radius: 6px; padding: 0 20px; }\n                ')
+                self.JMRGbtn_action.setStyleSheet('\n                    QPushButton { background-color: #00e6a8; color: #0b111e; border: none; border-radius: 8px; }\n                    QPushButton:hover { background-color: #00f2fe; }\n                ')
+            self.JMRGlbl_mode_sub.setText('Selecciona uno o varios archivos y configura la protección.')
+            self.JMRGlbl_algo.setVisible(True)
+            self.JMRGcombo_algo.setVisible(True)
+            self.JMRGlbl_pass.setText('Contraseña de cifrado')
+            self.JMRGbtn_action.setText('Cifrar archivo(s)')
+            self.JMRGlbl_side_title.setText('Archivos Cifrados')
         else:
-            if is_light:
-                self.btn_tab_decifrar.setStyleSheet("""
-                    QPushButton { background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 6px; padding: 0 20px; }
-                """)
-                self.btn_tab_cifrar.setStyleSheet("""
-                    QPushButton { background-color: #ffffff; color: #000000; border: 2px solid #000000; border-radius: 6px; padding: 0 20px; }
-                """)
-                self.btn_action.setStyleSheet("""
-                    QPushButton { background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 8px; }
-                    QPushButton:hover { background-color: #106ebe; }
-                """)
+            if JMRGis_light:
+                self.JMRGbtn_tab_decifrar.setStyleSheet('\n                    QPushButton { background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 6px; padding: 0 20px; }\n                ')
+                self.JMRGbtn_tab_cifrar.setStyleSheet('\n                    QPushButton { background-color: #ffffff; color: #000000; border: 2px solid #000000; border-radius: 6px; padding: 0 20px; }\n                ')
+                self.JMRGbtn_action.setStyleSheet('\n                    QPushButton { background-color: #0078d4; color: #ffffff; border: 2px solid #000000; border-radius: 8px; }\n                    QPushButton:hover { background-color: #106ebe; }\n                ')
             else:
-                self.btn_tab_decifrar.setStyleSheet("""
-                    QPushButton { background-color: #00e6a8; color: #0b111e; border: none; border-radius: 6px; padding: 0 20px; }
-                """)
-                self.btn_tab_cifrar.setStyleSheet("""
-                    QPushButton { background-color: #121c2d; color: #6c7d93; border: 1px solid #1f293d; border-radius: 6px; padding: 0 20px; }
-                """)
-                self.btn_action.setStyleSheet("""
-                    QPushButton { background-color: #00e6a8; color: #0b111e; border: none; border-radius: 8px; }
-                    QPushButton:hover { background-color: #00f2fe; }
-                """)
+                self.JMRGbtn_tab_decifrar.setStyleSheet('\n                    QPushButton { background-color: #00e6a8; color: #0b111e; border: none; border-radius: 6px; padding: 0 20px; }\n                ')
+                self.JMRGbtn_tab_cifrar.setStyleSheet('\n                    QPushButton { background-color: #121c2d; color: #6c7d93; border: 1px solid #1f293d; border-radius: 6px; padding: 0 20px; }\n                ')
+                self.JMRGbtn_action.setStyleSheet('\n                    QPushButton { background-color: #00e6a8; color: #0b111e; border: none; border-radius: 8px; }\n                    QPushButton:hover { background-color: #00f2fe; }\n                ')
+            self.JMRGlbl_mode_sub.setText('Selecciona archivos cifrados (.enc) para recuperar su contenido original.')
+            self.JMRGlbl_algo.setVisible(False)
+            self.JMRGcombo_algo.setVisible(False)
+            self.JMRGlbl_pass.setText('Contraseña de descifrado')
+            self.JMRGbtn_action.setText('Descifrar archivo(s)')
+            self.JMRGlbl_side_title.setText('Archivos Descifrados')
+        self.JMRGload_history()
 
-            self.lbl_mode_sub.setText("Selecciona archivos cifrados (.enc) para recuperar su contenido original.")
-            self.lbl_algo.setVisible(False)
-            self.combo_algo.setVisible(False)
-            self.lbl_pass.setText("Contraseña de descifrado")
-            self.btn_action.setText("Descifrar archivo(s)")
-            self.lbl_side_title.setText("Archivos Descifrados")
+    def JMRG_derive_raw_key(self, JMRGpassword: str, JMRGsalt: bytes, JMRGlength: int=32) -> bytes:
+        JMRGkdf = PBKDF2HMAC(algorithm=hashes.SHA256(), length=JMRGlength, salt=JMRGsalt, iterations=100000)
+        return JMRGkdf.derive(JMRGpassword.encode())
 
-        self.load_history()
-
-    def _derive_raw_key(self, password: str, salt: bytes, length: int = 32, _autor="J.M.R.G") -> bytes:
-        kdf = PBKDF2HMAC(
-            algorithm=hashes.SHA256(),
-            length=length,
-            salt=salt,
-            iterations=100_000,
-        )
-        return kdf.derive(password.encode())
-
-    def _encrypt_bytes(self, raw_data: bytes, password: str, algo_name: str, _autor="J.M.R.G") -> bytes:
-        salt = os.urandom(16)
-        key = self._derive_raw_key(password, salt)
-
-        if algo_name == "AES-256-GCM":
-            header = b"A256"
-            nonce = os.urandom(12)
-            aesgcm = AESGCM(key)
-            ct = aesgcm.encrypt(nonce, raw_data, None)
-            return header + salt + nonce + ct
-
-        elif algo_name == "ChaCha20-Poly1305":
-            header = b"CC20"
-            nonce = os.urandom(12)
-            chacha = ChaCha20Poly1305(key)
-            ct = chacha.encrypt(nonce, raw_data, None)
-            return header + salt + nonce + ct
-
+    def JMRG_encrypt_bytes(self, JMRGraw_data: bytes, JMRGpassword: str, JMRGalgo_name: str) -> bytes:
+        JMRGsalt = os.urandom(16)
+        JMRGkey = self.JMRG_derive_raw_key(JMRGpassword, JMRGsalt)
+        if JMRGalgo_name == 'AES-256-GCM':
+            JMRGheader = b'A256'
+            JMRGnonce = os.urandom(12)
+            JMRGaesgcm = AESGCM(JMRGkey)
+            JMRGct = JMRGaesgcm.encrypt(JMRGnonce, JMRGraw_data, None)
+            return JMRGheader + JMRGsalt + JMRGnonce + JMRGct
+        elif JMRGalgo_name == 'ChaCha20-Poly1305':
+            JMRGheader = b'CC20'
+            JMRGnonce = os.urandom(12)
+            JMRGchacha = ChaCha20Poly1305(JMRGkey)
+            JMRGct = JMRGchacha.encrypt(JMRGnonce, JMRGraw_data, None)
+            return JMRGheader + JMRGsalt + JMRGnonce + JMRGct
         else:
-            header = b"A128"
-            key128 = key[:16]
-            iv = os.urandom(16)
+            JMRGheader = b'A128'
+            JMRGkey128 = JMRGkey[:16]
+            JMRGiv = os.urandom(16)
+            JMRGpadder = padding.PKCS7(128).padder()
+            JMRGpadded_data = JMRGpadder.update(JMRGraw_data) + JMRGpadder.finalize()
+            JMRGcipher = Cipher(algorithms.AES(JMRGkey128), modes.CBC(JMRGiv))
+            JMRGencryptor = JMRGcipher.encryptor()
+            JMRGct = JMRGencryptor.update(JMRGpadded_data) + JMRGencryptor.finalize()
+            JMRGh = hmac.HMAC(JMRGkey128, hashes.SHA256())
+            JMRGh.update(JMRGiv + JMRGct)
+            JMRGmac = JMRGh.finalize()
+            return JMRGheader + JMRGsalt + JMRGiv + JMRGmac + JMRGct
 
-            padder = padding.PKCS7(128).padder()
-            padded_data = padder.update(raw_data) + padder.finalize()
-
-            cipher = Cipher(algorithms.AES(key128), modes.CBC(iv))
-            encryptor = cipher.encryptor()
-            ct = encryptor.update(padded_data) + encryptor.finalize()
-
-            h = hmac.HMAC(key128, hashes.SHA256())
-            h.update(iv + ct)
-            mac = h.finalize()
-            return header + salt + iv + mac + ct
-
-    def _decrypt_bytes(self, encrypted_data: bytes, password: str, _autor="J.M.R.G") -> bytes:
-        header = encrypted_data[:4]
-
-        if header == b"A256":
-            salt = encrypted_data[4:20]
-            nonce = encrypted_data[20:32]
-            ct = encrypted_data[32:]
-            key = self._derive_raw_key(password, salt)
-            aesgcm = AESGCM(key)
-            return aesgcm.decrypt(nonce, ct, None)
-
-        elif header == b"CC20":
-            salt = encrypted_data[4:20]
-            nonce = encrypted_data[20:32]
-            ct = encrypted_data[32:]
-            key = self._derive_raw_key(password, salt)
-            chacha = ChaCha20Poly1305(key)
-            return chacha.decrypt(nonce, ct, None)
-
-        elif header == b"A128":
-            salt = encrypted_data[4:20]
-            iv = encrypted_data[20:36]
-            mac = encrypted_data[36:68]
-            ct = encrypted_data[68:]
-
-            key = self._derive_raw_key(password, salt)
-            key128 = key[:16]
-
-            h = hmac.HMAC(key128, hashes.SHA256())
-            h.update(iv + ct)
-            h.verify(mac)
-
-            cipher = Cipher(algorithms.AES(key128), modes.CBC(iv))
-            decryptor = cipher.decryptor()
-            padded_data = decryptor.update(ct) + decryptor.finalize()
-
-            unpadder = padding.PKCS7(128).unpadder()
-            return unpadder.update(padded_data) + unpadder.finalize()
-
+    def JMRG_decrypt_bytes(self, JMRGencrypted_data: bytes, JMRGpassword: str) -> bytes:
+        JMRGheader = JMRGencrypted_data[:4]
+        if JMRGheader == b'A256':
+            JMRGsalt = JMRGencrypted_data[4:20]
+            JMRGnonce = JMRGencrypted_data[20:32]
+            JMRGct = JMRGencrypted_data[32:]
+            JMRGkey = self.JMRG_derive_raw_key(JMRGpassword, JMRGsalt)
+            JMRGaesgcm = AESGCM(JMRGkey)
+            return JMRGaesgcm.decrypt(JMRGnonce, JMRGct, None)
+        elif JMRGheader == b'CC20':
+            JMRGsalt = JMRGencrypted_data[4:20]
+            JMRGnonce = JMRGencrypted_data[20:32]
+            JMRGct = JMRGencrypted_data[32:]
+            JMRGkey = self.JMRG_derive_raw_key(JMRGpassword, JMRGsalt)
+            JMRGchacha = ChaCha20Poly1305(JMRGkey)
+            return JMRGchacha.decrypt(JMRGnonce, JMRGct, None)
+        elif JMRGheader == b'A128':
+            JMRGsalt = JMRGencrypted_data[4:20]
+            JMRGiv = JMRGencrypted_data[20:36]
+            JMRGmac = JMRGencrypted_data[36:68]
+            JMRGct = JMRGencrypted_data[68:]
+            JMRGkey = self.JMRG_derive_raw_key(JMRGpassword, JMRGsalt)
+            JMRGkey128 = JMRGkey[:16]
+            JMRGh = hmac.HMAC(JMRGkey128, hashes.SHA256())
+            JMRGh.update(JMRGiv + JMRGct)
+            JMRGh.verify(JMRGmac)
+            JMRGcipher = Cipher(algorithms.AES(JMRGkey128), modes.CBC(JMRGiv))
+            JMRGdecryptor = JMRGcipher.decryptor()
+            JMRGpadded_data = JMRGdecryptor.update(JMRGct) + JMRGdecryptor.finalize()
+            JMRGunpadder = padding.PKCS7(128).unpadder()
+            return JMRGunpadder.update(JMRGpadded_data) + JMRGunpadder.finalize()
         else:
-            raise ValueError("Formato o algoritmo de archivo no reconocido.")
+            raise ValueError('Formato o algoritmo de archivo no reconocido.')
 
-    def process_action(self, _autor="J.M.R.G"):
-        if not self.selected_files:
-            self.show_themed_message(QMessageBox.Icon.Warning, "Atención",
-                                     "Por favor, selecciona al menos un archivo primero.")
+    def JMRGprocess_action(self):
+        if not self.JMRGselected_files:
+            self.JMRGshow_themed_message(QMessageBox.Icon.Warning, 'Atención', 'Por favor, selecciona al menos un archivo primero.')
             return
-
-        password = self.txt_pass.text().strip()
-        algo_name = self.combo_algo.currentText()
-
-        if not password:
-            self.show_themed_message(QMessageBox.Icon.Warning, "Atención",
-                                     "Por favor, ingresa la contraseña correspondiente.")
+        JMRGpassword = self.JMRGtxt_pass.text().strip()
+        JMRGalgo_name = self.JMRGcombo_algo.currentText()
+        if not JMRGpassword:
+            self.JMRGshow_themed_message(QMessageBox.Icon.Warning, 'Atención', 'Por favor, ingresa la contraseña correspondiente.')
             return
-
-        success_count = 0
-        error_count = 0
-
-        for file_path in list(self.selected_files):
-            if not os.path.exists(file_path):
+        JMRGsuccess_count = 0
+        JMRGerror_count = 0
+        for JMRGfile_path in list(self.JMRGselected_files):
+            if not os.path.exists(JMRGfile_path):
                 continue
-
-            file_dir = os.path.dirname(file_path)
-            file_name = os.path.basename(file_path)
-            target_dir = self.output_folder if self.output_folder else file_dir
-
+            JMRGfile_dir = os.path.dirname(JMRGfile_path)
+            JMRGfile_name = os.path.basename(JMRGfile_path)
+            JMRGtarget_dir = self.JMRGoutput_folder if self.JMRGoutput_folder else JMRGfile_dir
             try:
-                if self.current_mode == "CIFRAR":
-                    vault_manager.save_to_vault_backup(file_path)
-                    out_path = os.path.join(target_dir, file_name + ".enc")
-
-                    with open(file_path, "rb") as f:
-                        data = f.read()
-
-                    encrypted_data = self._encrypt_bytes(data, password, algo_name)
-
-                    with open(out_path, "wb") as f:
-                        f.write(encrypted_data)
-
-                    file_protector.protect_encrypted_file(out_path)
-
-                    if os.path.abspath(file_path) != os.path.abspath(out_path):
+                if self.JMRGcurrent_mode == 'CIFRAR':
+                    vault_manager.JMRGsave_to_vault_backup(JMRGfile_path)
+                    JMRGout_path = os.path.join(JMRGtarget_dir, JMRGfile_name + '.enc')
+                    with open(JMRGfile_path, 'rb') as JMRGf:
+                        JMRGdata = JMRGf.read()
+                    JMRGencrypted_data = self.JMRG_encrypt_bytes(JMRGdata, JMRGpassword, JMRGalgo_name)
+                    with open(JMRGout_path, 'wb') as JMRGf:
+                        JMRGf.write(JMRGencrypted_data)
+                    file_protector.protect_encrypted_file(JMRGout_path)
+                    if os.path.abspath(JMRGfile_path) != os.path.abspath(JMRGout_path):
                         try:
-                            os.remove(file_path)
+                            os.remove(JMRGfile_path)
                         except Exception:
                             pass
-
-                    vault_manager.save_to_vault_backup(out_path)
-                    database.log_event("CIFRADO", f"{os.path.basename(out_path)} ({algo_name})", usuario="Admin",
-                                       estado="Exitoso")
-                    success_count += 1
-
+                    vault_manager.JMRGsave_to_vault_backup(JMRGout_path)
+                    database.JMRGlog_event('CIFRADO', f'{os.path.basename(JMRGout_path)} ({JMRGalgo_name})', JMRGusuario='Admin', JMRGestado='Exitoso')
+                    JMRGsuccess_count += 1
                 else:
-                    if not file_name.endswith(".enc"):
-                        error_count += 1
-                        database.log_event("DECIFRADO", file_name, usuario="Admin", estado="Error")
+                    if not JMRGfile_name.endswith('.enc'):
+                        JMRGerror_count += 1
+                        database.JMRGlog_event('DECIFRADO', JMRGfile_name, JMRGusuario='Admin', JMRGestado='Error')
                         continue
-
-                    file_protector.unprotect_file_for_app(file_path)
-
-                    out_name = file_name[:-4]
-                    out_path = os.path.join(target_dir, out_name)
-
-                    with open(file_path, "rb") as f:
-                        encrypted_data = f.read()
-
-                    decrypted_data = self._decrypt_bytes(encrypted_data, password)
-
-                    with open(out_path, "wb") as f:
-                        f.write(decrypted_data)
-
-                    if os.path.abspath(file_path) != os.path.abspath(out_path):
+                    file_protector.unprotect_file_for_app(JMRGfile_path)
+                    JMRGout_name = JMRGfile_name[:-4]
+                    JMRGout_path = os.path.join(JMRGtarget_dir, JMRGout_name)
+                    with open(JMRGfile_path, 'rb') as JMRGf:
+                        JMRGencrypted_data = JMRGf.read()
+                    JMRGdecrypted_data = self.JMRG_decrypt_bytes(JMRGencrypted_data, JMRGpassword)
+                    with open(JMRGout_path, 'wb') as JMRGf:
+                        JMRGf.write(JMRGdecrypted_data)
+                    if os.path.abspath(JMRGfile_path) != os.path.abspath(JMRGout_path):
                         try:
-                            os.remove(file_path)
+                            os.remove(JMRGfile_path)
                         except Exception:
                             pass
-
-                    vault_manager.remove_from_vault_backup(file_path)
-                    database.log_event("DECIFRADO", os.path.basename(out_path), usuario="Admin", estado="Exitoso")
-                    success_count += 1
-
-            except Exception as e:
-                error_count += 1
-                tipo = "CIFRADO" if self.current_mode == "CIFRAR" else "DECIFRADO"
-                database.log_event(tipo, file_name, usuario="Admin", estado="Error")
-
-        self.clear_selected_files()
-        self.txt_pass.clear()
-        self.load_history()
-
-        mode_str = "cifrado(s)" if self.current_mode == "CIFRAR" else "descifrado(s)"
-        if success_count > 0:
-            self.show_themed_message(
-                QMessageBox.Icon.Information,
-                "Proceso Completado",
-                f"Se han {mode_str} correctamente <b>{success_count}</b> archivo(s)."
-                + (f"<br>Errores o contraseñas incorrectas en {error_count} archivo(s)." if error_count > 0 else "")
-            )
+                    vault_manager.JMRGremove_from_vault_backup(JMRGfile_path)
+                    database.JMRGlog_event('DECIFRADO', os.path.basename(JMRGout_path), JMRGusuario='Admin', JMRGestado='Exitoso')
+                    JMRGsuccess_count += 1
+            except Exception as JMRGe:
+                JMRGerror_count += 1
+                JMRGtipo = 'CIFRADO' if self.JMRGcurrent_mode == 'CIFRAR' else 'DECIFRADO'
+                database.JMRGlog_event(JMRGtipo, JMRGfile_name, JMRGusuario='Admin', JMRGestado='Error')
+        self.JMRGclear_selected_files()
+        self.JMRGtxt_pass.clear()
+        self.JMRGload_history()
+        JMRGmode_str = 'cifrado(s)' if self.JMRGcurrent_mode == 'CIFRAR' else 'descifrado(s)'
+        if JMRGsuccess_count > 0:
+            self.JMRGshow_themed_message(QMessageBox.Icon.Information, 'Proceso Completado', f'Se han {JMRGmode_str} correctamente <b>{JMRGsuccess_count}</b> archivo(s).' + (f'<br>Errores o contraseñas incorrectas en {JMRGerror_count} archivo(s).' if JMRGerror_count > 0 else ''))
         else:
-            self.show_themed_message(
-                QMessageBox.Icon.Critical,
-                "Error en el Proceso",
-                "No se pudo completar la operación. Verifica la contraseña o la extensión de los archivos."
-            )
+            self.JMRGshow_themed_message(QMessageBox.Icon.Critical, 'Error en el Proceso', 'No se pudo completar la operación. Verifica la contraseña o la extensión de los archivos.')
 
-    def load_history(self, _autor="J.M.R.G"):
+    def JMRGload_history(self):
         try:
-            logs = database.get_recent_logs(limit=25) if hasattr(database, "get_recent_logs") else database.get_all_logs()
-            filter_type = "CIFRADO" if self.current_mode == "CIFRAR" else "DECIFRADO"
-            filtered_logs = [log for log in logs if log[3] == filter_type or log[3] == "INTEGRIDAD"]
-
-            self.lbl_side_count.setText(f"{len(filtered_logs)} registros")
-            self.side_table.setRowCount(len(filtered_logs))
-            is_light = (self.current_theme == "light")
-
-            for row, event in enumerate(reversed(filtered_logs)):
-                tipo = event[3]
-                archivo = event[4]
-                estado_bd = event[6]
-
-                item_file = QTableWidgetItem(archivo)
-                item_file.setForeground(QColor("#111827" if is_light else "#ffffff"))
-                item_file.setToolTip(archivo)
-
-                if estado_bd in ["Exitoso", "Correcto"]:
-                    texto_estado = "Cifrado Exitoso" if tipo == "CIFRADO" else (
-                        "Descifrado Exitoso" if tipo in ["DECIFRADO", "DESIFRADO"] else "Verificado Exitoso")
-                    color_estado = QColor("#059669" if is_light else "#00e676")
-                elif estado_bd == "Advertencia":
-                    texto_estado = "Advertencia"
-                    color_estado = QColor("#d97706" if is_light else "#ffab00")
+            JMRGlogs = database.JMRGget_recent_logs(JMRGlimit=25) if hasattr(database, 'JMRGget_recent_logs') else database.JMRGget_all_logs()
+            JMRGfilter_type = 'CIFRADO' if self.JMRGcurrent_mode == 'CIFRAR' else 'DECIFRADO'
+            JMRGfiltered_logs = [JMRGlog for JMRGlog in JMRGlogs if JMRGlog[3] == JMRGfilter_type or JMRGlog[3] == 'INTEGRIDAD']
+            self.JMRGlbl_side_count.setText(f'{len(JMRGfiltered_logs)} registros')
+            self.JMRGside_table.setRowCount(len(JMRGfiltered_logs))
+            JMRGis_light = self.JMRGcurrent_theme == 'light'
+            for JMRGrow, JMRGevent in enumerate(reversed(JMRGfiltered_logs)):
+                JMRGtipo = JMRGevent[3]
+                JMRGarchivo = JMRGevent[4]
+                JMRGestado_bd = JMRGevent[6]
+                JMRGitem_file = QTableWidgetItem(JMRGarchivo)
+                JMRGitem_file.setForeground(QColor('#111827' if JMRGis_light else '#ffffff'))
+                JMRGitem_file.setToolTip(JMRGarchivo)
+                if JMRGestado_bd in ['Exitoso', 'Correcto']:
+                    JMRGtexto_estado = 'Cifrado Exitoso' if JMRGtipo == 'CIFRADO' else 'Descifrado Exitoso' if JMRGtipo in ['DECIFRADO', 'DESIFRADO'] else 'Verificado Exitoso'
+                    JMRGcolor_estado = QColor('#059669' if JMRGis_light else '#00e676')
+                elif JMRGestado_bd == 'Advertencia':
+                    JMRGtexto_estado = 'Advertencia'
+                    JMRGcolor_estado = QColor('#d97706' if JMRGis_light else '#ffab00')
                 else:
-                    texto_estado = "Error"
-                    color_estado = QColor("#d32f2f" if is_light else "#ff5252")
-
-                item_estado = QTableWidgetItem(texto_estado)
-                item_estado.setForeground(color_estado)
-                item_estado.setToolTip(f"{archivo} - {texto_estado}")
-
-                self.side_table.setItem(row, 0, item_file)
-                self.side_table.setItem(row, 1, item_estado)
-
-        except Exception as e:
-            print(f"Error cargando historial de cifrado: {e}")
+                    JMRGtexto_estado = 'Error'
+                    JMRGcolor_estado = QColor('#d32f2f' if JMRGis_light else '#ff5252')
+                JMRGitem_estado = QTableWidgetItem(JMRGtexto_estado)
+                JMRGitem_estado.setForeground(JMRGcolor_estado)
+                JMRGitem_estado.setToolTip(f'{JMRGarchivo} - {JMRGtexto_estado}')
+                self.JMRGside_table.setItem(JMRGrow, 0, JMRGitem_file)
+                self.JMRGside_table.setItem(JMRGrow, 1, JMRGitem_estado)
+        except Exception as JMRGe:
+            print(f'Error cargando historial de cifrado: {JMRGe}')

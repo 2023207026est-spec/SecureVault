@@ -1,794 +1,548 @@
 import os
 import time
 import psutil
-from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QFrame, QPushButton, QSlider, QCheckBox,
-    QTableWidget, QTableWidgetItem, QHeaderView, QFileDialog, QMessageBox,
-    QScrollArea, QSizePolicy
-)
+from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QFrame, QPushButton, QSlider, QCheckBox, QTableWidget, QTableWidgetItem, QHeaderView, QFileDialog, QMessageBox, QScrollArea, QSizePolicy
 from PyQt6.QtCore import Qt, QTimer, QThread, pyqtSignal
 from PyQt6.QtGui import QFont, QColor
-
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
-
 import database
 import vault_manager
 from core import file_protector
 from core import webcam_capture
 
-
 class AdvancedFileHandler(FileSystemEventHandler):
-    _autor = "J.M.R.G"
 
-    def __init__(self, callback_event, _autor="J.M.R.G"):
+    def __init__(self, JMRGcallback_event):
         super().__init__()
-        self._autor = _autor
-        self.callback_event = callback_event
+        self.JMRGcallback_event = JMRGcallback_event
 
-    def process_event(self, event, event_type, _autor="J.M.R.G"):
-        if event.is_directory:
+    def JMRGprocess_event(self, JMRGevent, JMRGevent_type):
+        if JMRGevent.is_directory:
             return
-
-        process_name = "Desconocido"
-        pid = "-"
+        JMRGprocess_name = 'Desconocido'
+        JMRGpid = '-'
         try:
-            for proc in psutil.process_iter(['pid', 'name', 'open_files']):
+            for JMRGproc in psutil.process_iter(['pid', 'name', 'open_files']):
                 try:
-                    open_files = proc.info.get('open_files')
-                    if open_files:
-                        for f in open_files:
-                            if f.path == event.src_path:
-                                process_name = proc.info['name']
-                                pid = proc.info['pid']
+                    JMRGopen_files = JMRGproc.info.get('open_files')
+                    if JMRGopen_files:
+                        for JMRGf in JMRGopen_files:
+                            if JMRGf.path == JMRGevent.src_path:
+                                JMRGprocess_name = JMRGproc.info['name']
+                                JMRGpid = JMRGproc.info['pid']
                                 break
                 except (psutil.NoSuchProcess, psutil.AccessDenied):
                     continue
         except Exception:
             pass
+        self.JMRGcallback_event({'path': JMRGevent.src_path, 'dest_path': getattr(JMRGevent, 'dest_path', None), 'type': JMRGevent_type, 'process': JMRGprocess_name, 'pid': JMRGpid, 'timestamp': time.time()})
 
-        self.callback_event({
-            "path": event.src_path,
-            "dest_path": getattr(event, 'dest_path', None),
-            "type": event_type,
-            "process": process_name,
-            "pid": pid,
-            "timestamp": time.time()
-        })
+    def on_created(self, JMRGevent):
+        self.JMRGprocess_event(JMRGevent, 'Creación de archivos')
 
-    def on_created(self, event, _autor="J.M.R.G"):
-        self.process_event(event, "Creación de archivos", _autor=_autor)
+    def on_modified(self, JMRGevent):
+        self.JMRGprocess_event(JMRGevent, 'Modificación de archivos')
 
-    def on_modified(self, event, _autor="J.M.R.G"):
-        self.process_event(event, "Modificación de archivos", _autor=_autor)
+    def on_deleted(self, JMRGevent):
+        self.JMRGprocess_event(JMRGevent, 'Eliminación de archivos')
 
-    def on_deleted(self, event, _autor="J.M.R.G"):
-        self.process_event(event, "Eliminación de archivos", _autor=_autor)
-
-    def on_moved(self, event, _autor="J.M.R.G"):
-        self.process_event(event, "Renombrado de archivos", _autor=_autor)
-
+    def on_moved(self, JMRGevent):
+        self.JMRGprocess_event(JMRGevent, 'Renombrado de archivos')
 
 class WatchdogThread(QThread):
-    _autor = "J.M.R.G"
-    event_detected = pyqtSignal(dict)
+    JMRGevent_detected = pyqtSignal(dict)
 
-    def __init__(self, active_paths, _autor="J.M.R.G"):
+    def __init__(self, JMRGactive_paths):
         super().__init__()
-        self._autor = _autor
-        self.active_paths = active_paths
-        self.observer = None
+        self.JMRGactive_paths = JMRGactive_paths
+        self.JMRGobserver = None
 
-    def run(self, _autor="J.M.R.G"):
-        self.observer = Observer()
-        handler = AdvancedFileHandler(self.handle_event, _autor=_autor)
+    def run(self):
+        self.JMRGobserver = Observer()
+        JMRGhandler = AdvancedFileHandler(self.JMRGhandle_event)
+        for JMRGpath in self.JMRGactive_paths:
+            if os.path.exists(JMRGpath):
+                self.JMRGobserver.schedule(JMRGhandler, JMRGpath, recursive=True)
+        self.JMRGobserver.start()
+        self.JMRGobserver.join()
 
-        for path in self.active_paths:
-            if os.path.exists(path):
-                self.observer.schedule(handler, path, recursive=True)
+    def JMRGhandle_event(self, JMRGdata):
+        self.JMRGevent_detected.emit(JMRGdata)
 
-        self.observer.start()
-        self.observer.join()
-
-    def handle_event(self, data, _autor="J.M.R.G"):
-        self.event_detected.emit(data)
-
-    def stop(self, _autor="J.M.R.G"):
-        if self.observer and self.observer.is_alive():
-            self.observer.stop()
-            self.observer.join()
+    def JMRGstop(self):
+        if self.JMRGobserver and self.JMRGobserver.is_alive():
+            self.JMRGobserver.JMRGstop()
+            self.JMRGobserver.join()
         self.quit()
 
-
 class BehaviorView(QWidget):
-    _autor = "J.M.R.G"
 
-    def __init__(self, _autor="J.M.R.G"):
+    def __init__(self):
         super().__init__()
-        self._autor = _autor
-        self.monitored_folders = []
-        self.modification_timestamps = []
-        self.watchdog_thread = None
-        self.current_theme = "light"
+        self.JMRGmonitored_folders = []
+        self.JMRGmodification_timestamps = []
+        self.JMRGwatchdog_thread = None
+        self.JMRGcurrent_theme = 'light'
+        self.JMRGinit_ui()
+        self.JMRGload_folders_from_db()
+        self.JMRGtimer = QTimer(self)
+        self.JMRGtimer.timeout.connect(lambda: self.JMRGrefresh_real_data())
+        self.JMRGtimer.start(1500)
 
-        self.init_ui(_autor=_autor)
-        self.load_folders_from_db(_autor=_autor)
+    def JMRGinit_ui(self):
+        JMRGroot_layout = QVBoxLayout(self)
+        JMRGroot_layout.setContentsMargins(0, 0, 0, 0)
+        JMRGroot_layout.setSpacing(0)
+        self.JMRGscroll_area = QScrollArea(self)
+        self.JMRGscroll_area.setWidgetResizable(True)
+        self.JMRGcontainer_widget = QWidget()
+        self.JMRGmain_layout = QVBoxLayout(self.JMRGcontainer_widget)
+        self.JMRGmain_layout.setContentsMargins(20, 15, 20, 15)
+        self.JMRGmain_layout.setSpacing(16)
+        self.JMRGheader_layout = QHBoxLayout()
+        JMRGheader_text = QVBoxLayout()
+        self.JMRGtitle = QLabel('Detección de Comportamiento')
+        self.JMRGtitle.setFont(QFont('Segoe UI', 20, QFont.Weight.Bold))
+        self.JMRGtitle.setWordWrap(True)
+        self.JMRGsubtitle = QLabel('Supervisa actividades inusuales y administra las reglas de detección.')
+        self.JMRGsubtitle.setFont(QFont('Segoe UI', 11))
+        self.JMRGsubtitle.setWordWrap(True)
+        JMRGheader_text.addWidget(self.JMRGtitle)
+        JMRGheader_text.addWidget(self.JMRGsubtitle)
+        self.JMRGavatar = QLabel('AD')
+        self.JMRGavatar.setFixedSize(38, 38)
+        self.JMRGavatar.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.JMRGavatar.setFont(QFont('Segoe UI', 10, QFont.Weight.Bold))
+        self.JMRGheader_layout.addLayout(JMRGheader_text, stretch=1)
+        self.JMRGheader_layout.addSpacing(15)
+        self.JMRGheader_layout.addWidget(self.JMRGavatar)
+        self.JMRGmain_layout.addLayout(self.JMRGheader_layout)
+        self.JMRGtop_body_layout = QHBoxLayout()
+        self.JMRGtop_body_layout.setSpacing(16)
+        self.JMRGfolders_box = QVBoxLayout()
+        JMRGfolders_header = QHBoxLayout()
+        self.JMRGf_title = QLabel('Carpetas Monitoreadas')
+        self.JMRGf_title.setFont(QFont('Segoe UI', 13, QFont.Weight.Bold))
+        self.JMRGbtn_add_folder = QPushButton('+ Agregar Carpeta')
+        self.JMRGbtn_add_folder.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.JMRGbtn_add_folder.setFont(QFont('Segoe UI', 10, QFont.Weight.Bold))
+        self.JMRGbtn_add_folder.clicked.connect(lambda: self.JMRGadd_folder())
+        JMRGfolders_header.addWidget(self.JMRGf_title)
+        JMRGfolders_header.addStretch()
+        JMRGfolders_header.addWidget(self.JMRGbtn_add_folder)
+        self.JMRGfolders_box.addLayout(JMRGfolders_header)
+        self.JMRGfolders_container = QVBoxLayout()
+        self.JMRGfolders_container.setSpacing(8)
+        self.JMRGfolders_box.addLayout(self.JMRGfolders_container)
+        self.JMRGfolders_box.addStretch()
+        self.JMRGtop_body_layout.addLayout(self.JMRGfolders_box, stretch=3)
+        self.JMRGthreshold_card = QFrame()
+        self.JMRGthreshold_card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        JMRGt_layout = QVBoxLayout(self.JMRGthreshold_card)
+        JMRGt_layout.setSpacing(8)
+        self.JMRGt_title = QLabel('Umbrales de Alerta')
+        self.JMRGt_title.setFont(QFont('Segoe UI', 12, QFont.Weight.Bold))
+        JMRGt_layout.addWidget(self.JMRGt_title)
+        JMRGmod_row = QHBoxLayout()
+        self.JMRGlbl_mod_t = QLabel('Modificaciones / min')
+        self.JMRGlbl_mod_t.setFont(QFont('Segoe UI', 10))
+        self.JMRGlbl_slider_val = QLabel('30')
+        self.JMRGlbl_slider_val.setFont(QFont('Segoe UI', 10, QFont.Weight.Bold))
+        JMRGmod_row.addWidget(self.JMRGlbl_mod_t)
+        JMRGmod_row.addStretch()
+        JMRGmod_row.addWidget(self.JMRGlbl_slider_val)
+        JMRGt_layout.addLayout(JMRGmod_row)
+        self.JMRGslider = QSlider(Qt.Orientation.Horizontal)
+        self.JMRGslider.setMinimum(5)
+        self.JMRGslider.setMaximum(100)
+        self.JMRGslider.setValue(30)
+        self.JMRGslider.valueChanged.connect(lambda JMRGv: self.JMRGlbl_slider_val.setText(str(JMRGv)))
+        JMRGt_layout.addWidget(self.JMRGslider)
+        JMRGslider_limits = QHBoxLayout()
+        self.JMRGlbl_min = QLabel('5')
+        self.JMRGlbl_max = QLabel('100')
+        JMRGslider_limits.addWidget(self.JMRGlbl_min)
+        JMRGslider_limits.addStretch()
+        JMRGslider_limits.addWidget(self.JMRGlbl_max)
+        JMRGt_layout.addLayout(JMRGslider_limits)
+        JMRGblock_row = QHBoxLayout()
+        JMRGblock_text = QVBoxLayout()
+        self.JMRGlbl_b_title = QLabel('Bloqueo automático')
+        self.JMRGlbl_b_title.setFont(QFont('Segoe UI', 10, QFont.Weight.Bold))
+        self.JMRGlbl_b_sub = QLabel('Bloquear bóveda al superar umbral')
+        self.JMRGlbl_b_sub.setFont(QFont('Segoe UI', 9))
+        JMRGblock_text.addWidget(self.JMRGlbl_b_title)
+        JMRGblock_text.addWidget(self.JMRGlbl_b_sub)
+        self.JMRGchk_auto_block = QCheckBox()
+        self.JMRGchk_auto_block.setCursor(Qt.CursorShape.PointingHandCursor)
+        JMRGblock_row.addLayout(JMRGblock_text)
+        JMRGblock_row.addStretch()
+        JMRGblock_row.addWidget(self.JMRGchk_auto_block)
+        JMRGt_layout.addLayout(JMRGblock_row)
+        self.JMRGlbl_ev_title = QLabel('EVENTOS MONITOREADOS')
+        self.JMRGlbl_ev_title.setFont(QFont('Segoe UI', 9, QFont.Weight.Bold))
+        JMRGt_layout.addWidget(self.JMRGlbl_ev_title)
+        self.JMRGevents_labels = []
+        JMRGevents_list = ['Creación de archivos', 'Modificación de archivos', 'Eliminación de archivos', 'Renombrado de archivos']
+        for JMRGev in JMRGevents_list:
+            JMRGlbl_item = QLabel(f'• {JMRGev}')
+            JMRGlbl_item.setFont(QFont('Segoe UI', 10))
+            JMRGt_layout.addWidget(JMRGlbl_item)
+            self.JMRGevents_labels.append(JMRGlbl_item)
+        self.JMRGtop_body_layout.addWidget(self.JMRGthreshold_card, stretch=2)
+        self.JMRGmain_layout.addLayout(self.JMRGtop_body_layout)
+        JMRGact_header = QHBoxLayout()
+        self.JMRGact_title = QLabel('Actividad Sospechosa Detectada')
+        self.JMRGact_title.setFont(QFont('Segoe UI', 13, QFont.Weight.Bold))
+        self.JMRGlbl_alerts_count = QLabel('hoy _ 0 Alertas')
+        self.JMRGlbl_alerts_count.setFont(QFont('Segoe UI', 10))
+        JMRGact_header.addWidget(self.JMRGact_title)
+        JMRGact_header.addStretch()
+        JMRGact_header.addWidget(self.JMRGlbl_alerts_count)
+        self.JMRGmain_layout.addLayout(JMRGact_header)
+        self.JMRGtable_card = QFrame()
+        self.JMRGtable_card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        JMRGtable_card_layout = QVBoxLayout(self.JMRGtable_card)
+        JMRGtable_card_layout.setContentsMargins(10, 10, 10, 10)
+        self.JMRGtable = QTableWidget(0, 5)
+        self.JMRGtable.setHorizontalHeaderLabels(['HORA', 'ARCHIVO', 'TIPO DE MONITOREO', 'NIVEL', 'ACCIÓN'])
+        JMRGheader = self.JMRGtable.horizontalHeader()
+        JMRGheader.setFixedHeight(34)
+        JMRGheader.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
+        JMRGheader.setSectionResizeMode(1, QHeaderView.ResizeMode.Interactive)
+        JMRGheader.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        JMRGheader.setSectionResizeMode(3, QHeaderView.ResizeMode.Interactive)
+        JMRGheader.setSectionResizeMode(4, QHeaderView.ResizeMode.Interactive)
+        self.JMRGtable.setColumnWidth(0, 85)
+        self.JMRGtable.setColumnWidth(1, 160)
+        self.JMRGtable.setColumnWidth(3, 80)
+        self.JMRGtable.setColumnWidth(4, 150)
+        self.JMRGtable.verticalHeader().setVisible(False)
+        self.JMRGtable.verticalHeader().setDefaultSectionSize(40)
+        self.JMRGtable.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.JMRGtable.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
+        self.JMRGtable.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.JMRGtable.setShowGrid(False)
+        JMRGtable_card_layout.addWidget(self.JMRGtable)
+        self.JMRGmain_layout.addWidget(self.JMRGtable_card, stretch=1)
+        self.JMRGscroll_area.setWidget(self.JMRGcontainer_widget)
+        JMRGroot_layout.addWidget(self.JMRGscroll_area)
+        self.JMRGapply_theme_style('light')
+        self.JMRGrefresh_real_data()
 
-        self.timer = QTimer(self)
-        self.timer.timeout.connect(lambda: self.refresh_real_data(_autor=_autor))
-        self.timer.start(1500)
-
-    def init_ui(self, _autor="J.M.R.G"):
-        root_layout = QVBoxLayout(self)
-        root_layout.setContentsMargins(0, 0, 0, 0)
-        root_layout.setSpacing(0)
-
-        self.scroll_area = QScrollArea(self)
-        self.scroll_area.setWidgetResizable(True)
-
-        self.container_widget = QWidget()
-        self.main_layout = QVBoxLayout(self.container_widget)
-        self.main_layout.setContentsMargins(20, 15, 20, 15)
-        self.main_layout.setSpacing(16)
-
-        self.header_layout = QHBoxLayout()
-        header_text = QVBoxLayout()
-
-        self.title = QLabel("Detección de Comportamiento")
-        self.title.setFont(QFont("Segoe UI", 20, QFont.Weight.Bold))
-        self.title.setWordWrap(True)
-
-        self.subtitle = QLabel("Supervisa actividades inusuales y administra las reglas de detección.")
-        self.subtitle.setFont(QFont("Segoe UI", 11))
-        self.subtitle.setWordWrap(True)
-
-        header_text.addWidget(self.title)
-        header_text.addWidget(self.subtitle)
-
-        self.avatar = QLabel("AD")
-        self.avatar.setFixedSize(38, 38)
-        self.avatar.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.avatar.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
-
-        self.header_layout.addLayout(header_text, stretch=1)
-        self.header_layout.addSpacing(15)
-        self.header_layout.addWidget(self.avatar)
-
-        self.main_layout.addLayout(self.header_layout)
-
-        self.top_body_layout = QHBoxLayout()
-        self.top_body_layout.setSpacing(16)
-
-        self.folders_box = QVBoxLayout()
-        folders_header = QHBoxLayout()
-
-        self.f_title = QLabel("Carpetas Monitoreadas")
-        self.f_title.setFont(QFont("Segoe UI", 13, QFont.Weight.Bold))
-
-        self.btn_add_folder = QPushButton("+ Agregar Carpeta")
-        self.btn_add_folder.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_add_folder.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
-        self.btn_add_folder.clicked.connect(lambda: self.add_folder(_autor=_autor))
-
-        folders_header.addWidget(self.f_title)
-        folders_header.addStretch()
-        folders_header.addWidget(self.btn_add_folder)
-
-        self.folders_box.addLayout(folders_header)
-
-        self.folders_container = QVBoxLayout()
-        self.folders_container.setSpacing(8)
-        self.folders_box.addLayout(self.folders_container)
-        self.folders_box.addStretch()
-
-        self.top_body_layout.addLayout(self.folders_box, stretch=3)
-
-        self.threshold_card = QFrame()
-        self.threshold_card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-        t_layout = QVBoxLayout(self.threshold_card)
-        t_layout.setSpacing(8)
-
-        self.t_title = QLabel("Umbrales de Alerta")
-        self.t_title.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
-        t_layout.addWidget(self.t_title)
-
-        mod_row = QHBoxLayout()
-        self.lbl_mod_t = QLabel("Modificaciones / min")
-        self.lbl_mod_t.setFont(QFont("Segoe UI", 10))
-        self.lbl_slider_val = QLabel("30")
-        self.lbl_slider_val.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
-
-        mod_row.addWidget(self.lbl_mod_t)
-        mod_row.addStretch()
-        mod_row.addWidget(self.lbl_slider_val)
-        t_layout.addLayout(mod_row)
-
-        self.slider = QSlider(Qt.Orientation.Horizontal)
-        self.slider.setMinimum(5)
-        self.slider.setMaximum(100)
-        self.slider.setValue(30)
-        self.slider.valueChanged.connect(lambda v: self.lbl_slider_val.setText(str(v)))
-        t_layout.addWidget(self.slider)
-
-        slider_limits = QHBoxLayout()
-        self.lbl_min = QLabel("5")
-        self.lbl_max = QLabel("100")
-        slider_limits.addWidget(self.lbl_min)
-        slider_limits.addStretch()
-        slider_limits.addWidget(self.lbl_max)
-        t_layout.addLayout(slider_limits)
-
-        block_row = QHBoxLayout()
-        block_text = QVBoxLayout()
-        self.lbl_b_title = QLabel("Bloqueo automático")
-        self.lbl_b_title.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
-        self.lbl_b_sub = QLabel("Bloquear bóveda al superar umbral")
-        self.lbl_b_sub.setFont(QFont("Segoe UI", 9))
-
-        block_text.addWidget(self.lbl_b_title)
-        block_text.addWidget(self.lbl_b_sub)
-
-        self.chk_auto_block = QCheckBox()
-        self.chk_auto_block.setCursor(Qt.CursorShape.PointingHandCursor)
-
-        block_row.addLayout(block_text)
-        block_row.addStretch()
-        block_row.addWidget(self.chk_auto_block)
-        t_layout.addLayout(block_row)
-
-        self.lbl_ev_title = QLabel("EVENTOS MONITOREADOS")
-        self.lbl_ev_title.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
-        t_layout.addWidget(self.lbl_ev_title)
-
-        self.events_labels = []
-        events_list = [
-            "Creación de archivos",
-            "Modificación de archivos",
-            "Eliminación de archivos",
-            "Renombrado de archivos"
-        ]
-        for ev in events_list:
-            lbl_item = QLabel(f"• {ev}")
-            lbl_item.setFont(QFont("Segoe UI", 10))
-            t_layout.addWidget(lbl_item)
-            self.events_labels.append(lbl_item)
-
-        self.top_body_layout.addWidget(self.threshold_card, stretch=2)
-        self.main_layout.addLayout(self.top_body_layout)
-
-        act_header = QHBoxLayout()
-        self.act_title = QLabel("Actividad Sospechosa Detectada")
-        self.act_title.setFont(QFont("Segoe UI", 13, QFont.Weight.Bold))
-
-        self.lbl_alerts_count = QLabel("hoy _ 0 Alertas")
-        self.lbl_alerts_count.setFont(QFont("Segoe UI", 10))
-
-        act_header.addWidget(self.act_title)
-        act_header.addStretch()
-        act_header.addWidget(self.lbl_alerts_count)
-
-        self.main_layout.addLayout(act_header)
-
-        self.table_card = QFrame()
-        self.table_card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        table_card_layout = QVBoxLayout(self.table_card)
-        table_card_layout.setContentsMargins(10, 10, 10, 10)
-
-        self.table = QTableWidget(0, 5)
-        self.table.setHorizontalHeaderLabels(["HORA", "ARCHIVO", "TIPO DE MONITOREO", "NIVEL", "ACCIÓN"])
-
-        header = self.table.horizontalHeader()
-        header.setFixedHeight(34)
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
-        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Interactive)
-        header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
-        header.setSectionResizeMode(3, QHeaderView.ResizeMode.Interactive)
-        header.setSectionResizeMode(4, QHeaderView.ResizeMode.Interactive)
-
-        self.table.setColumnWidth(0, 85)
-        self.table.setColumnWidth(1, 160)
-        self.table.setColumnWidth(3, 80)
-        self.table.setColumnWidth(4, 150)
-
-        self.table.verticalHeader().setVisible(False)
-        self.table.verticalHeader().setDefaultSectionSize(40)
-        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-        self.table.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
-        self.table.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.table.setShowGrid(False)
-
-        table_card_layout.addWidget(self.table)
-        self.main_layout.addWidget(self.table_card, stretch=1)
-
-        self.scroll_area.setWidget(self.container_widget)
-        root_layout.addWidget(self.scroll_area)
-
-        self.apply_theme_style("light", _autor=_autor)
-        self.refresh_real_data(_autor=_autor)
-
-    def show_themed_message(self, icon, title, text, buttons=QMessageBox.StandardButton.Ok, _autor="J.M.R.G"):
-        msg = QMessageBox(self)
-        msg.setIcon(icon)
-        msg.setWindowTitle(title)
-        msg.setText(text)
-        msg.setStandardButtons(buttons)
-
-        if self.current_theme == "light":
-            msg.setStyleSheet("""
-                QMessageBox { background-color: #ffffff; color: #000000; border: 1px solid #cbd5e1; }
-                QLabel { color: #000000; font-size: 11px; }
-                QPushButton { background-color: #0078d4; color: #ffffff; border: none; border-radius: 4px; padding: 6px 16px; font-weight: bold; }
-                QPushButton:hover { background-color: #106ebe; }
-            """)
+    def JMRGshow_themed_message(self, JMRGicon, JMRGtitle, JMRGtext, JMRGbuttons=QMessageBox.StandardButton.Ok):
+        JMRGmsg = QMessageBox(self)
+        JMRGmsg.setIcon(JMRGicon)
+        JMRGmsg.setWindowTitle(JMRGtitle)
+        JMRGmsg.setText(JMRGtext)
+        JMRGmsg.setStandardButtons(JMRGbuttons)
+        if self.JMRGcurrent_theme == 'light':
+            JMRGmsg.setStyleSheet('\n                QMessageBox { background-color: #ffffff; color: #000000; border: 1px solid #cbd5e1; }\n                QLabel { color: #000000; font-size: 11px; }\n                QPushButton { background-color: #0078d4; color: #ffffff; border: none; border-radius: 4px; padding: 6px 16px; font-weight: bold; }\n                QPushButton:hover { background-color: #106ebe; }\n            ')
         else:
-            msg.setStyleSheet("""
-                QMessageBox { background-color: #111827; color: #ffffff; border: 1px solid #1f293d; }
-                QLabel { color: #ffffff; font-size: 11px; }
-                QPushButton { background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 4px; padding: 6px 16px; font-weight: bold; }
-                QPushButton:hover { background-color: #1b384f; }
-            """)
-        return msg.exec()
+            JMRGmsg.setStyleSheet('\n                QMessageBox { background-color: #111827; color: #ffffff; border: 1px solid #1f293d; }\n                QLabel { color: #ffffff; font-size: 11px; }\n                QPushButton { background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 4px; padding: 6px 16px; font-weight: bold; }\n                QPushButton:hover { background-color: #1b384f; }\n            ')
+        return JMRGmsg.exec()
 
-    def show_themed_question(self, title, text, _autor="J.M.R.G"):
-        msg = QMessageBox(self)
-        msg.setIcon(QMessageBox.Icon.Question)
-        msg.setWindowTitle(title)
-        msg.setText(text)
-        msg.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
-
-        if self.current_theme == "light":
-            msg.setStyleSheet("""
-                QMessageBox { background-color: #ffffff; color: #000000; border: 1px solid #cbd5e1; }
-                QLabel { color: #000000; font-size: 11px; }
-                QPushButton { background-color: #0078d4; color: #ffffff; border: none; border-radius: 4px; padding: 6px 16px; font-weight: bold; }
-                QPushButton:hover { background-color: #106ebe; }
-            """)
+    def JMRGshow_themed_question(self, JMRGtitle, JMRGtext):
+        JMRGmsg = QMessageBox(self)
+        JMRGmsg.setIcon(QMessageBox.Icon.Question)
+        JMRGmsg.setWindowTitle(JMRGtitle)
+        JMRGmsg.setText(JMRGtext)
+        JMRGmsg.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        if self.JMRGcurrent_theme == 'light':
+            JMRGmsg.setStyleSheet('\n                QMessageBox { background-color: #ffffff; color: #000000; border: 1px solid #cbd5e1; }\n                QLabel { color: #000000; font-size: 11px; }\n                QPushButton { background-color: #0078d4; color: #ffffff; border: none; border-radius: 4px; padding: 6px 16px; font-weight: bold; }\n                QPushButton:hover { background-color: #106ebe; }\n            ')
         else:
-            msg.setStyleSheet("""
-                QMessageBox { background-color: #111827; color: #ffffff; border: 1px solid #1f293d; }
-                QLabel { color: #ffffff; font-size: 11px; }
-                QPushButton { background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 4px; padding: 6px 16px; font-weight: bold; }
-                QPushButton:hover { background-color: #1b384f; }
-            """)
-        return msg.exec()
+            JMRGmsg.setStyleSheet('\n                QMessageBox { background-color: #111827; color: #ffffff; border: 1px solid #1f293d; }\n                QLabel { color: #ffffff; font-size: 11px; }\n                QPushButton { background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 4px; padding: 6px 16px; font-weight: bold; }\n                QPushButton:hover { background-color: #1b384f; }\n            ')
+        return JMRGmsg.exec()
 
-    def resizeEvent(self, event, _autor="J.M.R.G"):
-        super().resizeEvent(event)
-        w = event.size().width()
-
-        if w < 750:
-            self.title.setFont(QFont("Segoe UI", 15, QFont.Weight.Bold))
-            self.subtitle.setFont(QFont("Segoe UI", 9))
-            self.table.setFont(QFont("Segoe UI", 9))
-            self.top_body_layout.setDirection(QHBoxLayout.Direction.TopToBottom)
+    def resizeEvent(self, JMRGevent):
+        super().resizeEvent(JMRGevent)
+        JMRGw = JMRGevent.size().width()
+        if JMRGw < 750:
+            self.JMRGtitle.setFont(QFont('Segoe UI', 15, QFont.Weight.Bold))
+            self.JMRGsubtitle.setFont(QFont('Segoe UI', 9))
+            self.JMRGtable.setFont(QFont('Segoe UI', 9))
+            self.JMRGtop_body_layout.setDirection(QHBoxLayout.Direction.TopToBottom)
         else:
-            self.title.setFont(QFont("Segoe UI", 20, QFont.Weight.Bold))
-            self.subtitle.setFont(QFont("Segoe UI", 11))
-            self.table.setFont(QFont("Segoe UI", 11))
-            self.top_body_layout.setDirection(QHBoxLayout.Direction.LeftToRight)
+            self.JMRGtitle.setFont(QFont('Segoe UI', 20, QFont.Weight.Bold))
+            self.JMRGsubtitle.setFont(QFont('Segoe UI', 11))
+            self.JMRGtable.setFont(QFont('Segoe UI', 11))
+            self.JMRGtop_body_layout.setDirection(QHBoxLayout.Direction.LeftToRight)
 
-    def set_theme(self, theme_key, _autor="J.M.R.G"):
-        self.current_theme = theme_key
-        self.apply_theme_style(theme_key, _autor=_autor)
-        self.render_folders(_autor=_autor)
-        self.refresh_real_data(_autor=_autor)
+    def JMRGset_theme(self, JMRGtheme_key):
+        self.JMRGcurrent_theme = JMRGtheme_key
+        self.JMRGapply_theme_style(JMRGtheme_key)
+        self.JMRGrender_folders()
+        self.JMRGrefresh_real_data()
 
-    def apply_theme_style(self, theme, _autor="J.M.R.G"):
-        tooltip_style = """
-            QToolTip { background-color: #111827; color: #ffffff; border: 1px solid #374151; border-radius: 4px; padding: 6px 10px; font-size: 11px; }
-        """ if theme != "light" else """
-            QToolTip { background-color: #ffffff; color: #000000; border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px 10px; font-size: 11px; }
-        """
-
-        if theme == "light":
-            self.setStyleSheet(f"background-color: #f3f4f6; {tooltip_style}")
-            self.container_widget.setStyleSheet("background-color: transparent;")
-
-            self.scroll_area.setStyleSheet("""
-                QScrollArea { background-color: transparent; border: none; }
-                QScrollBar:vertical { background: transparent; width: 8px; border-radius: 4px; }
-                QScrollBar::handle:vertical { background: #000000; border-radius: 4px; }
-            """)
-            self.title.setStyleSheet("color: #000000; background: transparent; border: none;")
-            self.subtitle.setStyleSheet("color: #333333; background: transparent; border: none;")
-            self.f_title.setStyleSheet("color: #000000; background: transparent; border: none;")
-            self.act_title.setStyleSheet("color: #000000; background: transparent; border: none;")
-            self.lbl_alerts_count.setStyleSheet("color: #4b5563; background: transparent; border: none;")
-
-            self.btn_add_folder.setStyleSheet("""
-                QPushButton { background-color: #0078d4; color: #ffffff; border: none; border-radius: 6px; padding: 4px 12px; }
-                QPushButton:hover { background-color: #106ebe; }
-            """)
-            self.avatar.setStyleSheet("background-color: #0078d4; color: #ffffff; border: none; border-radius: 8px;")
-
-            card_style = "background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px;"
-            self.threshold_card.setStyleSheet(f"QFrame {{ {card_style} padding: 12px; }}")
-            self.table_card.setStyleSheet(card_style)
-
-            self.t_title.setStyleSheet("color: #000000; background: transparent; border: none;")
-            self.lbl_mod_t.setStyleSheet("color: #333333; background: transparent; border: none;")
-            self.lbl_slider_val.setStyleSheet("color: #0078d4; background: transparent; border: none;")
-            self.lbl_min.setStyleSheet("color: #6b7280; background: transparent; border: none;")
-            self.lbl_max.setStyleSheet("color: #6b7280; background: transparent; border: none;")
-            self.lbl_b_title.setStyleSheet("color: #000000; background: transparent; border: none;")
-            self.lbl_b_sub.setStyleSheet("color: #4b5563; background: transparent; border: none;")
-            self.lbl_ev_title.setStyleSheet("color: #000000; background: transparent; margin-top: 4px; border: none;")
-
-            for ev_lbl in self.events_labels:
-                ev_lbl.setStyleSheet("color: #059669; background: transparent; border: none;")
-
-            self.slider.setStyleSheet("""
-                QSlider::groove:horizontal { height: 4px; background: #e5e7eb; border-radius: 2px; }
-                QSlider::sub-page:horizontal { background: #0078d4; border-radius: 2px; }
-                QSlider::handle:horizontal { background: #0078d4; width: 14px; height: 14px; margin: -5px 0; border-radius: 7px; }
-            """)
-
-            self.chk_auto_block.setStyleSheet("""
-                QCheckBox::indicator { width: 18px; height: 18px; border: 1px solid #cbd5e1; border-radius: 4px; background-color: #ffffff; }
-                QCheckBox::indicator:checked { background-color: #0078d4; border: 1px solid #0078d4; image: url(none); }
-            """)
-
-            self.table.setStyleSheet("""
-                QTableWidget { background-color: transparent; border: none; color: #000000; outline: none; }
-                QHeaderView::section { background-color: #ffffff; color: #000000; font-weight: bold; border: none; border-bottom: 1px solid #e2e8f0; padding-left: 4px; }
-                QTableWidget::item { border-bottom: 1px solid #f1f5f9; padding: 4px 4px; }
-                QTableWidget::item:selected { background-color: transparent; color: #000000; }
-            """)
-
+    def JMRGapply_theme_style(self, JMRGtheme):
+        JMRGtooltip_style = '\n            QToolTip { background-color: #111827; color: #ffffff; border: 1px solid #374151; border-radius: 4px; padding: 6px 10px; font-size: 11px; }\n        ' if JMRGtheme != 'light' else '\n            QToolTip { background-color: #ffffff; color: #000000; border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px 10px; font-size: 11px; }\n        '
+        if JMRGtheme == 'light':
+            self.setStyleSheet(f'background-color: #f3f4f6; {JMRGtooltip_style}')
+            self.JMRGcontainer_widget.setStyleSheet('background-color: transparent;')
+            self.JMRGscroll_area.setStyleSheet('\n                QScrollArea { background-color: transparent; border: none; }\n                QScrollBar:vertical { background: transparent; width: 8px; border-radius: 4px; }\n                QScrollBar::handle:vertical { background: #000000; border-radius: 4px; }\n            ')
+            self.JMRGtitle.setStyleSheet('color: #000000; background: transparent; border: none;')
+            self.JMRGsubtitle.setStyleSheet('color: #333333; background: transparent; border: none;')
+            self.JMRGf_title.setStyleSheet('color: #000000; background: transparent; border: none;')
+            self.JMRGact_title.setStyleSheet('color: #000000; background: transparent; border: none;')
+            self.JMRGlbl_alerts_count.setStyleSheet('color: #4b5563; background: transparent; border: none;')
+            self.JMRGbtn_add_folder.setStyleSheet('\n                QPushButton { background-color: #0078d4; color: #ffffff; border: none; border-radius: 6px; padding: 4px 12px; }\n                QPushButton:hover { background-color: #106ebe; }\n            ')
+            self.JMRGavatar.setStyleSheet('background-color: #0078d4; color: #ffffff; border: none; border-radius: 8px;')
+            JMRGcard_style = 'background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px;'
+            self.JMRGthreshold_card.setStyleSheet(f'QFrame {{ {JMRGcard_style} padding: 12px; }}')
+            self.JMRGtable_card.setStyleSheet(JMRGcard_style)
+            self.JMRGt_title.setStyleSheet('color: #000000; background: transparent; border: none;')
+            self.JMRGlbl_mod_t.setStyleSheet('color: #333333; background: transparent; border: none;')
+            self.JMRGlbl_slider_val.setStyleSheet('color: #0078d4; background: transparent; border: none;')
+            self.JMRGlbl_min.setStyleSheet('color: #6b7280; background: transparent; border: none;')
+            self.JMRGlbl_max.setStyleSheet('color: #6b7280; background: transparent; border: none;')
+            self.JMRGlbl_b_title.setStyleSheet('color: #000000; background: transparent; border: none;')
+            self.JMRGlbl_b_sub.setStyleSheet('color: #4b5563; background: transparent; border: none;')
+            self.JMRGlbl_ev_title.setStyleSheet('color: #000000; background: transparent; margin-top: 4px; border: none;')
+            for JMRGev_lbl in self.JMRGevents_labels:
+                JMRGev_lbl.setStyleSheet('color: #059669; background: transparent; border: none;')
+            self.JMRGslider.setStyleSheet('\n                QSlider::groove:horizontal { height: 4px; background: #e5e7eb; border-radius: 2px; }\n                QSlider::sub-page:horizontal { background: #0078d4; border-radius: 2px; }\n                QSlider::handle:horizontal { background: #0078d4; width: 14px; height: 14px; margin: -5px 0; border-radius: 7px; }\n            ')
+            self.JMRGchk_auto_block.setStyleSheet('\n                QCheckBox::indicator { width: 18px; height: 18px; border: 1px solid #cbd5e1; border-radius: 4px; background-color: #ffffff; }\n                QCheckBox::indicator:checked { background-color: #0078d4; border: 1px solid #0078d4; image: url(none); }\n            ')
+            self.JMRGtable.setStyleSheet('\n                QTableWidget { background-color: transparent; border: none; color: #000000; outline: none; }\n                QHeaderView::section { background-color: #ffffff; color: #000000; font-weight: bold; border: none; border-bottom: 1px solid #e2e8f0; padding-left: 4px; }\n                QTableWidget::item { border-bottom: 1px solid #f1f5f9; padding: 4px 4px; }\n                QTableWidget::item:selected { background-color: transparent; color: #000000; }\n            ')
         else:
-            self.setStyleSheet(f"background-color: #0b0f17; {tooltip_style}")
-            self.container_widget.setStyleSheet("background-color: #0b0f17;")
+            self.setStyleSheet(f'background-color: #0b0f17; {JMRGtooltip_style}')
+            self.JMRGcontainer_widget.setStyleSheet('background-color: #0b0f17;')
+            self.JMRGscroll_area.setStyleSheet('\n                QScrollArea { background-color: #0b0f17; border: none; }\n                QScrollBar:vertical { background: #0b111e; width: 8px; border-radius: 4px; }\n                QScrollBar::handle:vertical { background: #1f293d; border-radius: 4px; }\n                QScrollBar::handle:vertical:hover { background: #00f2fe; }\n            ')
+            self.JMRGtitle.setStyleSheet('color: #ffffff; background: transparent; border: none;')
+            self.JMRGsubtitle.setStyleSheet('color: #6c7d93; background: transparent; border: none;')
+            self.JMRGf_title.setStyleSheet('color: #ffffff; background: transparent; border: none;')
+            self.JMRGact_title.setStyleSheet('color: #ffffff; background: transparent; border: none;')
+            self.JMRGlbl_alerts_count.setStyleSheet('color: #6c7d93; background: transparent; border: none;')
+            self.JMRGbtn_add_folder.setStyleSheet('\n                QPushButton { background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 6px; padding: 4px 12px; }\n                QPushButton:hover { background-color: #1b384f; }\n            ')
+            self.JMRGavatar.setStyleSheet('background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 8px;')
+            JMRGcard_style = 'background-color: #111827; border: 1px solid #1f293d; border-radius: 8px;'
+            self.JMRGthreshold_card.setStyleSheet(f'QFrame {{ {JMRGcard_style} padding: 12px; }}')
+            self.JMRGtable_card.setStyleSheet(JMRGcard_style)
+            self.JMRGt_title.setStyleSheet('color: #ffffff; background: transparent; border: none;')
+            self.JMRGlbl_mod_t.setStyleSheet('color: #8fa0c0; background: transparent; border: none;')
+            self.JMRGlbl_slider_val.setStyleSheet('color: #00f2fe; background: transparent; border: none;')
+            self.JMRGlbl_min.setStyleSheet('color: #5c6b89; background: transparent; border: none;')
+            self.JMRGlbl_max.setStyleSheet('color: #5c6b89; background: transparent; border: none;')
+            self.JMRGlbl_b_title.setStyleSheet('color: #ffffff; background: transparent; border: none;')
+            self.JMRGlbl_b_sub.setStyleSheet('color: #5c6b89; background: transparent; border: none;')
+            self.JMRGlbl_ev_title.setStyleSheet('color: #5c6b89; background: transparent; margin-top: 4px; border: none;')
+            for JMRGev_lbl in self.JMRGevents_labels:
+                JMRGev_lbl.setStyleSheet('color: #00e6a8; background: transparent; border: none;')
+            self.JMRGslider.setStyleSheet('\n                QSlider::groove:horizontal { height: 4px; background: #1f293d; border-radius: 2px; }\n                QSlider::sub-page:horizontal { background: #00f2fe; border-radius: 2px; }\n                QSlider::handle:horizontal { background: #00f2fe; width: 14px; height: 14px; margin: -5px 0; border-radius: 7px; }\n            ')
+            self.JMRGchk_auto_block.setStyleSheet('\n                QCheckBox::indicator { width: 18px; height: 18px; border: 1px solid #1f293d; border-radius: 4px; background-color: #0b111e; }\n                QCheckBox::indicator:checked { background-color: #00f2fe; border: 1px solid #00f2fe; image: url(none); }\n            ')
+            self.JMRGtable.setStyleSheet('\n                QTableWidget { background-color: transparent; border: none; color: #c9d1d9; outline: none; }\n                QHeaderView::section { background-color: #111827; color: #5c6b89; font-weight: bold; border: none; border-bottom: 1px solid #1f293d; padding-left: 4px; }\n                QTableWidget::item { border-bottom: 1px solid #182232; padding: 4px 4px; }\n                QTableWidget::item:selected { background-color: transparent; color: #c9d1d9; }\n            ')
 
-            self.scroll_area.setStyleSheet("""
-                QScrollArea { background-color: #0b0f17; border: none; }
-                QScrollBar:vertical { background: #0b111e; width: 8px; border-radius: 4px; }
-                QScrollBar::handle:vertical { background: #1f293d; border-radius: 4px; }
-                QScrollBar::handle:vertical:hover { background: #00f2fe; }
-            """)
-            self.title.setStyleSheet("color: #ffffff; background: transparent; border: none;")
-            self.subtitle.setStyleSheet("color: #6c7d93; background: transparent; border: none;")
-            self.f_title.setStyleSheet("color: #ffffff; background: transparent; border: none;")
-            self.act_title.setStyleSheet("color: #ffffff; background: transparent; border: none;")
-            self.lbl_alerts_count.setStyleSheet("color: #6c7d93; background: transparent; border: none;")
+    def JMRGload_folders_from_db(self):
+        JMRGsaved_paths = database.JMRGget_monitored_folders()
+        self.JMRGmonitored_folders = []
+        for JMRGpath in JMRGsaved_paths:
+            self.JMRGmonitored_folders.append({'path': JMRGpath, 'status': 'Activo', 'warning': False})
+        self.JMRGrender_folders()
+        self.JMRGupdate_watcher_paths()
 
-            self.btn_add_folder.setStyleSheet("""
-                QPushButton { background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 6px; padding: 4px 12px; }
-                QPushButton:hover { background-color: #1b384f; }
-            """)
-            self.avatar.setStyleSheet("background-color: #122838; color: #00f2fe; border: 1px solid #1a3a52; border-radius: 8px;")
-
-            card_style = "background-color: #111827; border: 1px solid #1f293d; border-radius: 8px;"
-            self.threshold_card.setStyleSheet(f"QFrame {{ {card_style} padding: 12px; }}")
-            self.table_card.setStyleSheet(card_style)
-
-            self.t_title.setStyleSheet("color: #ffffff; background: transparent; border: none;")
-            self.lbl_mod_t.setStyleSheet("color: #8fa0c0; background: transparent; border: none;")
-            self.lbl_slider_val.setStyleSheet("color: #00f2fe; background: transparent; border: none;")
-            self.lbl_min.setStyleSheet("color: #5c6b89; background: transparent; border: none;")
-            self.lbl_max.setStyleSheet("color: #5c6b89; background: transparent; border: none;")
-            self.lbl_b_title.setStyleSheet("color: #ffffff; background: transparent; border: none;")
-            self.lbl_b_sub.setStyleSheet("color: #5c6b89; background: transparent; border: none;")
-            self.lbl_ev_title.setStyleSheet("color: #5c6b89; background: transparent; margin-top: 4px; border: none;")
-
-            for ev_lbl in self.events_labels:
-                ev_lbl.setStyleSheet("color: #00e6a8; background: transparent; border: none;")
-
-            self.slider.setStyleSheet("""
-                QSlider::groove:horizontal { height: 4px; background: #1f293d; border-radius: 2px; }
-                QSlider::sub-page:horizontal { background: #00f2fe; border-radius: 2px; }
-                QSlider::handle:horizontal { background: #00f2fe; width: 14px; height: 14px; margin: -5px 0; border-radius: 7px; }
-            """)
-
-            self.chk_auto_block.setStyleSheet("""
-                QCheckBox::indicator { width: 18px; height: 18px; border: 1px solid #1f293d; border-radius: 4px; background-color: #0b111e; }
-                QCheckBox::indicator:checked { background-color: #00f2fe; border: 1px solid #00f2fe; image: url(none); }
-            """)
-
-            self.table.setStyleSheet("""
-                QTableWidget { background-color: transparent; border: none; color: #c9d1d9; outline: none; }
-                QHeaderView::section { background-color: #111827; color: #5c6b89; font-weight: bold; border: none; border-bottom: 1px solid #1f293d; padding-left: 4px; }
-                QTableWidget::item { border-bottom: 1px solid #182232; padding: 4px 4px; }
-                QTableWidget::item:selected { background-color: transparent; color: #c9d1d9; }
-            """)
-
-    def load_folders_from_db(self, _autor="J.M.R.G"):
-        saved_paths = database.get_monitored_folders()
-        self.monitored_folders = []
-        for path in saved_paths:
-            self.monitored_folders.append({"path": path, "status": "Activo", "warning": False})
-
-        self.render_folders(_autor=_autor)
-        self.update_watcher_paths(_autor=_autor)
-
-    def add_folder(self, _autor="J.M.R.G"):
-        folder = QFileDialog.getExistingDirectory(self, "Seleccionar Carpeta para Monitorear")
-        if folder:
-            success = database.add_monitored_folder(folder)
-            if success:
-                self.load_folders_from_db(_autor=_autor)
+    def JMRGadd_folder(self):
+        JMRGfolder = QFileDialog.getExistingDirectory(self, 'Seleccionar Carpeta para Monitorear')
+        if JMRGfolder:
+            JMRGsuccess = database.JMRGadd_monitored_folder(JMRGfolder)
+            if JMRGsuccess:
+                self.JMRGload_folders_from_db()
             else:
-                self.show_themed_message(QMessageBox.Icon.Information, "Atención", "La carpeta ya está registrada en la lista.", _autor=_autor)
+                self.JMRGshow_themed_message(QMessageBox.Icon.Information, 'Atención', 'La carpeta ya está registrada en la lista.')
 
-    def remove_folder(self, folder_path, _autor="J.M.R.G"):
-        reply = self.show_themed_question(
-            "Remover Monitoreo",
-            f"¿Deseas remover de la lista la carpeta:\n<b>{folder_path}</b>?\n\n(Se restablecerán los permisos de acceso en el explorador).",
-            _autor=_autor
-        )
-        if reply == QMessageBox.StandardButton.Yes:
+    def JMRGremove_folder(self, JMRGfolder_path):
+        JMRGreply = self.JMRGshow_themed_question('Remover Monitoreo', f'¿Deseas remover de la lista la carpeta:\n<b>{JMRGfolder_path}</b>?\n\n(Se restablecerán los permisos de acceso en el explorador).')
+        if JMRGreply == QMessageBox.StandardButton.Yes:
             try:
-                file_protector.unlock_folder_immunologically(folder_path)
-            except Exception as e:
-                print(f"Error removiendo protección inmunológica: {e}")
+                file_protector.unlock_folder_immunologically(JMRGfolder_path)
+            except Exception as JMRGe:
+                print(f'Error removiendo protección inmunológica: {JMRGe}')
+            database.JMRGremove_monitored_folder(JMRGfolder_path)
+            self.JMRGload_folders_from_db()
 
-            database.remove_monitored_folder(folder_path)
-            self.load_folders_from_db(_autor=_autor)
-
-    def render_folders(self, _autor="J.M.R.G"):
-        while self.folders_container.count():
-            item = self.folders_container.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
-
-        is_light = (self.current_theme == "light")
-
-        if not self.monitored_folders:
-            empty_lbl = QLabel("No hay carpetas en monitoreo. Haz clic en '+ Agregar Carpeta'.")
-            empty_lbl.setStyleSheet("color: #4b5563;" if is_light else "color: #5c6b89;" + " font-size: 11px; background: transparent; padding: 10px 0;")
-            self.folders_container.addWidget(empty_lbl)
+    def JMRGrender_folders(self):
+        while self.JMRGfolders_container.count():
+            JMRGitem = self.JMRGfolders_container.takeAt(0)
+            if JMRGitem.widget():
+                JMRGitem.widget().deleteLater()
+        JMRGis_light = self.JMRGcurrent_theme == 'light'
+        if not self.JMRGmonitored_folders:
+            JMRGempty_lbl = QLabel("No hay carpetas en monitoreo. Haz clic en '+ Agregar Carpeta'.")
+            JMRGempty_lbl.setStyleSheet('color: #4b5563;' if JMRGis_light else 'color: #5c6b89;' + ' font-size: 11px; background: transparent; padding: 10px 0;')
+            self.JMRGfolders_container.addWidget(JMRGempty_lbl)
             return
-
-        for idx, item in enumerate(self.monitored_folders):
-            row_frame = QFrame()
-            row_frame.setMinimumHeight(38)
-
-            if is_light:
-                row_frame.setStyleSheet("QFrame { background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; }")
+        for JMRGidx, JMRGitem in enumerate(self.JMRGmonitored_folders):
+            JMRGrow_frame = QFrame()
+            JMRGrow_frame.setMinimumHeight(38)
+            if JMRGis_light:
+                JMRGrow_frame.setStyleSheet('QFrame { background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; }')
             else:
-                row_frame.setStyleSheet("QFrame { background-color: #0b111e; border: 1px solid #1f293d; border-radius: 6px; }")
-
-            r_layout = QHBoxLayout(row_frame)
-            r_layout.setContentsMargins(10, 4, 10, 4)
-
-            lbl_path = QLabel(item["path"])
-            lbl_path.setWordWrap(True)
-
-            if is_light:
-                path_color = "#d97706" if item["warning"] else "#000000"
+                JMRGrow_frame.setStyleSheet('QFrame { background-color: #0b111e; border: 1px solid #1f293d; border-radius: 6px; }')
+            JMRGr_layout = QHBoxLayout(JMRGrow_frame)
+            JMRGr_layout.setContentsMargins(10, 4, 10, 4)
+            JMRGlbl_path = QLabel(JMRGitem['path'])
+            JMRGlbl_path.setWordWrap(True)
+            if JMRGis_light:
+                JMRGpath_color = '#d97706' if JMRGitem['warning'] else '#000000'
             else:
-                path_color = "#ffb300" if item["warning"] else "#ffffff"
-
-            lbl_path.setStyleSheet(f"color: {path_color}; font-size: 11px; background: transparent; border: none;")
-            r_layout.addWidget(lbl_path, stretch=1)
-
-            btn_del = QPushButton("Eliminar")
-            btn_del.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn_del.setStyleSheet(f"""
-                QPushButton {{ background-color: transparent; color: {"#d32f2f" if is_light else "#ff5252"}; border: none; font-size: 11px; }}
-                QPushButton:hover {{ text-decoration: underline; }}
-            """)
-            btn_del.clicked.connect(lambda _, p=item["path"]: self.remove_folder(p, _autor=_autor))
-
-            btn_status = QPushButton(item["status"])
-            btn_status.setFixedWidth(70)
-            btn_status.setFixedHeight(24)
-            btn_status.setCursor(Qt.CursorShape.PointingHandCursor)
-
-            if item["status"] == "Activo":
-                btn_status.setStyleSheet(f"""
-                    QPushButton {{ background-color: {"#0078d4" if is_light else "#122232"}; color: #ffffff; border: none; border-radius: 4px; font-size: 10px; font-weight: bold; }}
-                """)
+                JMRGpath_color = '#ffb300' if JMRGitem['warning'] else '#ffffff'
+            JMRGlbl_path.setStyleSheet(f'color: {JMRGpath_color}; font-size: 11px; background: transparent; border: none;')
+            JMRGr_layout.addWidget(JMRGlbl_path, stretch=1)
+            JMRGbtn_del = QPushButton('Eliminar')
+            JMRGbtn_del.setCursor(Qt.CursorShape.PointingHandCursor)
+            JMRGbtn_del.setStyleSheet(f"\n                QPushButton {{ background-color: transparent; color: {('#d32f2f' if JMRGis_light else '#ff5252')}; border: none; font-size: 11px; }}\n                QPushButton:hover {{ text-decoration: underline; }}\n            ")
+            JMRGbtn_del.clicked.connect(lambda JMRG_, JMRGp=JMRGitem['path']: self.JMRGremove_folder(JMRGp))
+            JMRGbtn_status = QPushButton(JMRGitem['status'])
+            JMRGbtn_status.setFixedWidth(70)
+            JMRGbtn_status.setFixedHeight(24)
+            JMRGbtn_status.setCursor(Qt.CursorShape.PointingHandCursor)
+            if JMRGitem['status'] == 'Activo':
+                JMRGbtn_status.setStyleSheet(f"\n                    QPushButton {{ background-color: {('#0078d4' if JMRGis_light else '#122232')}; color: #ffffff; border: none; border-radius: 4px; font-size: 10px; font-weight: bold; }}\n                ")
             else:
-                btn_status.setStyleSheet(f"""
-                    QPushButton {{ background-color: {"#e5e7eb" if is_light else "#151d2a"}; color: {"#374151" if is_light else "#5c6b89"}; border: none; border-radius: 4px; font-size: 10px; }}
-                """)
+                JMRGbtn_status.setStyleSheet(f"\n                    QPushButton {{ background-color: {('#e5e7eb' if JMRGis_light else '#151d2a')}; color: {('#374151' if JMRGis_light else '#5c6b89')}; border: none; border-radius: 4px; font-size: 10px; }}\n                ")
+            JMRGbtn_status.clicked.connect(lambda JMRG_, JMRGi=JMRGidx: self.JMRGtoggle_folder_status(JMRGi))
+            JMRGr_layout.addWidget(JMRGbtn_status)
+            JMRGr_layout.addWidget(JMRGbtn_del)
+            self.JMRGfolders_container.addWidget(JMRGrow_frame)
 
-            btn_status.clicked.connect(lambda _, i=idx: self.toggle_folder_status(i, _autor=_autor))
+    def JMRGtoggle_folder_status(self, JMRGindex):
+        JMRGcurr = self.JMRGmonitored_folders[JMRGindex]['status']
+        self.JMRGmonitored_folders[JMRGindex]['status'] = 'Pausado' if JMRGcurr == 'Activo' else 'Activo'
+        self.JMRGrender_folders()
+        self.JMRGupdate_watcher_paths()
 
-            r_layout.addWidget(btn_status)
-            r_layout.addWidget(btn_del)
+    def JMRGupdate_watcher_paths(self):
+        if self.JMRGwatchdog_thread:
+            self.JMRGwatchdog_thread.JMRGstop()
+        JMRGactive_paths = [JMRGf['path'] for JMRGf in self.JMRGmonitored_folders if JMRGf['status'] == 'Activo' and os.path.exists(JMRGf['path'])]
+        if JMRGactive_paths:
+            self.JMRGwatchdog_thread = WatchdogThread(JMRGactive_paths)
+            self.JMRGwatchdog_thread.JMRGevent_detected.connect(lambda JMRGdata: self.JMRGprocess_watchdog_event(JMRGdata))
+            self.JMRGwatchdog_thread.start()
 
-            self.folders_container.addWidget(row_frame)
-
-    def toggle_folder_status(self, index, _autor="J.M.R.G"):
-        curr = self.monitored_folders[index]["status"]
-        self.monitored_folders[index]["status"] = "Pausado" if curr == "Activo" else "Activo"
-        self.render_folders(_autor=_autor)
-        self.update_watcher_paths(_autor=_autor)
-
-    def update_watcher_paths(self, _autor="J.M.R.G"):
-        if self.watchdog_thread:
-            self.watchdog_thread.stop(_autor=_autor)
-
-        active_paths = [f["path"] for f in self.monitored_folders if f["status"] == "Activo" and os.path.exists(f["path"])]
-
-        if active_paths:
-            self.watchdog_thread = WatchdogThread(active_paths, _autor=_autor)
-            self.watchdog_thread.event_detected.connect(lambda data: self.process_watchdog_event(data, _autor=_autor))
-            self.watchdog_thread.start()
-
-    def process_watchdog_event(self, data, _autor="J.M.R.G"):
-        now = time.time()
-        filepath = data["path"]
-        event_type = data["type"]
-
-        if event_type in ["Creación de archivos", "Modificación de archivos"]:
-            if os.path.exists(filepath):
-                vault_manager.save_to_vault_backup(filepath)
-
-        self.modification_timestamps.append(now)
-        self.modification_timestamps = [t for t in self.modification_timestamps if now - t <= 60]
-
-        threshold = self.slider.value()
-        count_last_minute = len(self.modification_timestamps)
-
-        process = data["process"]
-        pid = data["pid"]
-
-        ext = os.path.splitext(filepath)[1].lower()
-        suspicious_extensions = ['.locked', '.crypto', '.ransom', '.crypted']
-        is_suspicious_ext = ext in suspicious_extensions
-
-        for f in self.monitored_folders:
-            if f["path"] in filepath:
-                f["warning"] = True
-        self.render_folders(_autor=_autor)
-
-        if count_last_minute >= threshold or is_suspicious_ext or "Eliminación" in event_type:
-            level = "ALERTA"
-            if is_suspicious_ext:
-                event_title = "RANSOMWARE DETECTADO"
-            elif "Eliminación" in event_type:
-                event_title = "ELIMINACION DE ARCHIVO"
+    def JMRGprocess_watchdog_event(self, JMRGdata):
+        JMRGnow = time.time()
+        JMRGfilepath = JMRGdata['path']
+        JMRGevent_type = JMRGdata['type']
+        if JMRGevent_type in ['Creación de archivos', 'Modificación de archivos']:
+            if os.path.exists(JMRGfilepath):
+                vault_manager.JMRGsave_to_vault_backup(JMRGfilepath)
+        self.JMRGmodification_timestamps.append(JMRGnow)
+        self.JMRGmodification_timestamps = [JMRGt for JMRGt in self.JMRGmodification_timestamps if JMRGnow - JMRGt <= 60]
+        JMRGthreshold = self.JMRGslider.value()
+        JMRGcount_last_minute = len(self.JMRGmodification_timestamps)
+        JMRGprocess = JMRGdata['process']
+        JMRGpid = JMRGdata['pid']
+        JMRGext = os.path.splitext(JMRGfilepath)[1].lower()
+        JMRGsuspicious_extensions = ['.locked', '.crypto', '.ransom', '.crypted']
+        JMRGis_suspicious_ext = JMRGext in JMRGsuspicious_extensions
+        for JMRGf in self.JMRGmonitored_folders:
+            if JMRGf['path'] in JMRGfilepath:
+                JMRGf['warning'] = True
+        self.JMRGrender_folders()
+        if JMRGcount_last_minute >= JMRGthreshold or JMRGis_suspicious_ext or 'Eliminación' in JMRGevent_type:
+            JMRGlevel = 'ALERTA'
+            if JMRGis_suspicious_ext:
+                JMRGevent_title = 'RANSOMWARE DETECTADO'
+            elif 'Eliminación' in JMRGevent_type:
+                JMRGevent_title = 'ELIMINACION DE ARCHIVO'
             else:
-                event_title = "ALERTA UMBRAL SUPERADO"
-
+                JMRGevent_title = 'ALERTA UMBRAL SUPERADO'
             try:
-                webcam_capture.capture_snapshot_async(_autor=_autor)
-            except Exception as e:
-                print(f"Error activando captura de webcam: {e}")
-
-            if self.chk_auto_block.isChecked():
-                event_title = "BLOQUEO AUTOMÁTICO BÓVEDA"
-                vault_manager.lock_vault()
+                webcam_capture.capture_snapshot_async()
+            except Exception as JMRGe:
+                print(f'Error activando captura de webcam: {JMRGe}')
+            if self.JMRGchk_auto_block.isChecked():
+                JMRGevent_title = 'BLOQUEO AUTOMÁTICO BÓVEDA'
+                vault_manager.JMRGlock_vault()
         else:
-            level = "Advertencia"
-            event_title = f"MONITOREO: {event_type.upper()}"
-
-        detalle = f"{filepath} | Proc: {process} (PID: {pid})"
-        if data.get("dest_path"):
-            detalle += f" -> {data['dest_path']}"
-
+            JMRGlevel = 'Advertencia'
+            JMRGevent_title = f'MONITOREO: {JMRGevent_type.upper()}'
+        JMRGdetalle = f'{JMRGfilepath} | Proc: {JMRGprocess} (PID: {JMRGpid})'
+        if JMRGdata.get('dest_path'):
+            JMRGdetalle += f" -> {JMRGdata['dest_path']}"
         try:
             try:
-                usuario_actual = os.getlogin()
+                JMRGusuario_actual = os.getlogin()
             except Exception:
-                usuario_actual = "Sistema"
+                JMRGusuario_actual = 'Sistema'
+            database.JMRGlog_event(JMRGtipo=JMRGevent_title, JMRGdetalle_archivo=JMRGdetalle, JMRGusuario=JMRGusuario_actual, JMRGestado=JMRGlevel)
+        except Exception as JMRGe:
+            print(f'Error registrando evento en la BD: {JMRGe}')
+        self.JMRGrefresh_real_data()
 
-            database.log_event(
-                tipo=event_title,
-                detalle_archivo=detalle,
-                usuario=usuario_actual,
-                estado=level
-            )
-        except Exception as e:
-            print(f"Error registrando evento en la BD: {e}")
-
-        self.refresh_real_data(_autor=_autor)
-
-    def refresh_real_data(self, _autor="J.M.R.G"):
+    def JMRGrefresh_real_data(self):
         try:
-            logs = database.get_recent_logs(limit=50) if hasattr(database, "get_recent_logs") else database.get_all_logs()
-            alerts = [
-                l for l in logs
-                if ("MONITOREO" in l[3] or "ALERTA" in l[3] or "BLOQUEO" in l[3] or "RANSOMWARE" in l[3] or "ELIMINACION" in l[3] or l[6] in [
-                    "Advertencia", "ALERTA", "Bloqueado", "Error"]) and l[3] not in ["DECIFRADO", "DESIFRADO"]
-            ]
-
-            self.lbl_alerts_count.setText(f"hoy _ {len(alerts)} Alertas")
-            self.table.setRowCount(len(alerts))
-
-            is_light = (self.current_theme == "light")
-
-            for row, log in enumerate(reversed(alerts)):
-                hora = log[2]
-                tipo = log[3]
-                archivo_detalle = log[4]
-                estado = log[6]
-
-                file_path_clean = archivo_detalle.split(" | ")[0]
-                file_name = os.path.basename(file_path_clean)
-
-                item_hora = QTableWidgetItem(f"{hora}")
-                item_hora.setForeground(QColor("#111827" if is_light else "#ffffff"))
-                item_hora.setToolTip(f"Hora de detección: {hora}")
-
-                item_archivo = QTableWidgetItem(f"{file_name}")
-                item_archivo.setForeground(QColor("#0078d4" if is_light else "#00f2fe"))
-                item_archivo.setToolTip(f"Archivo: {file_name}\nRuta original:\n{file_path_clean}")
-
-                item_tipo = QTableWidgetItem(f"{tipo}")
-                item_tipo.setForeground(QColor("#4b5563" if is_light else "#8fa0c0"))
-                item_tipo.setToolTip(f"Evento: {tipo}")
-
-                level_text = "Alta" if estado in ["ALERTA", "Bloqueado", "Error"] or "ELIMINACION" in tipo or "RANSOMWARE" in tipo else "Media"
-                level_lbl = QLabel(level_text)
-                level_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-                if is_light:
-                    level_color = "#d32f2f" if level_text == "Alta" else "#d97706"
-                    bg_color = "#fee2e2" if level_text == "Alta" else "#fef3c7"
+            JMRGlogs = database.JMRGget_recent_logs(JMRGlimit=50) if hasattr(database, 'JMRGget_recent_logs') else database.JMRGget_all_logs()
+            JMRGalerts = [JMRGl for JMRGl in JMRGlogs if ('MONITOREO' in JMRGl[3] or 'ALERTA' in JMRGl[3] or 'BLOQUEO' in JMRGl[3] or ('RANSOMWARE' in JMRGl[3]) or ('ELIMINACION' in JMRGl[3]) or (JMRGl[6] in ['Advertencia', 'ALERTA', 'Bloqueado', 'Error'])) and JMRGl[3] not in ['DECIFRADO', 'DESIFRADO']]
+            self.JMRGlbl_alerts_count.setText(f'hoy _ {len(JMRGalerts)} Alertas')
+            self.JMRGtable.setRowCount(len(JMRGalerts))
+            JMRGis_light = self.JMRGcurrent_theme == 'light'
+            for JMRGrow, JMRGlog in enumerate(reversed(JMRGalerts)):
+                JMRGhora = JMRGlog[2]
+                JMRGtipo = JMRGlog[3]
+                JMRGarchivo_detalle = JMRGlog[4]
+                JMRGestado = JMRGlog[6]
+                JMRGfile_path_clean = JMRGarchivo_detalle.split(' | ')[0]
+                JMRGfile_name = os.path.basename(JMRGfile_path_clean)
+                JMRGitem_hora = QTableWidgetItem(f'{JMRGhora}')
+                JMRGitem_hora.setForeground(QColor('#111827' if JMRGis_light else '#ffffff'))
+                JMRGitem_hora.setToolTip(f'Hora de detección: {JMRGhora}')
+                JMRGitem_archivo = QTableWidgetItem(f'{JMRGfile_name}')
+                JMRGitem_archivo.setForeground(QColor('#0078d4' if JMRGis_light else '#00f2fe'))
+                JMRGitem_archivo.setToolTip(f'Archivo: {JMRGfile_name}\nRuta original:\n{JMRGfile_path_clean}')
+                JMRGitem_tipo = QTableWidgetItem(f'{JMRGtipo}')
+                JMRGitem_tipo.setForeground(QColor('#4b5563' if JMRGis_light else '#8fa0c0'))
+                JMRGitem_tipo.setToolTip(f'Evento: {JMRGtipo}')
+                JMRGlevel_text = 'Alta' if JMRGestado in ['ALERTA', 'Bloqueado', 'Error'] or 'ELIMINACION' in JMRGtipo or 'RANSOMWARE' in JMRGtipo else 'Media'
+                JMRGlevel_lbl = QLabel(JMRGlevel_text)
+                JMRGlevel_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                if JMRGis_light:
+                    JMRGlevel_color = '#d32f2f' if JMRGlevel_text == 'Alta' else '#d97706'
+                    JMRGbg_color = '#fee2e2' if JMRGlevel_text == 'Alta' else '#fef3c7'
                 else:
-                    level_color = "#ff5252" if level_text == "Alta" else "#ffb300"
-                    bg_color = "#38181a" if level_text == "Alta" else "#382d18"
-
-                level_lbl.setStyleSheet(f"""
-                    QLabel {{
-                        color: {level_color}; background-color: {bg_color};
-                        border-radius: 6px; font-size: 10px; font-weight: bold; padding: 2px 6px;
-                    }}
-                """)
-
-                action_widget = QWidget()
-                action_widget.setStyleSheet("background: transparent; border: none;")
-                action_layout = QHBoxLayout(action_widget)
-                action_layout.setContentsMargins(2, 0, 2, 0)
-                action_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-                if ("ELIMINACION" in tipo or "RANSOMWARE" in tipo or level_text == "Alta") and tipo not in ["DECIFRADO", "DESIFRADO"]:
-                    btn_restore = QPushButton("Restaurar Bóveda")
-                    btn_restore.setCursor(Qt.CursorShape.PointingHandCursor)
-                    btn_restore.setFixedWidth(125)
-                    btn_restore.setFixedHeight(26)
-                    btn_restore.setStyleSheet(f"""
-                        QPushButton {{
-                            background-color: {"#0078d4" if is_light else "#122838"};
-                            color: {"#ffffff" if is_light else "#00f2fe"};
-                            border: none;
-                            border-radius: 4px; font-size: 10px; font-weight: bold;
-                        }}
-                        QPushButton:hover {{ background-color: {"#106ebe" if is_light else "#1b384f"}; }}
-                    """)
-                    btn_restore.clicked.connect(lambda _, f=file_name: self.restore_from_vault(f, _autor=_autor))
-                    action_layout.addWidget(btn_restore)
+                    JMRGlevel_color = '#ff5252' if JMRGlevel_text == 'Alta' else '#ffb300'
+                    JMRGbg_color = '#38181a' if JMRGlevel_text == 'Alta' else '#382d18'
+                JMRGlevel_lbl.setStyleSheet(f'\n                    QLabel {{\n                        color: {JMRGlevel_color}; background-color: {JMRGbg_color};\n                        border-radius: 6px; font-size: 10px; font-weight: bold; padding: 2px 6px;\n                    }}\n                ')
+                JMRGaction_widget = QWidget()
+                JMRGaction_widget.setStyleSheet('background: transparent; border: none;')
+                JMRGaction_layout = QHBoxLayout(JMRGaction_widget)
+                JMRGaction_layout.setContentsMargins(2, 0, 2, 0)
+                JMRGaction_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                if ('ELIMINACION' in JMRGtipo or 'RANSOMWARE' in JMRGtipo or JMRGlevel_text == 'Alta') and JMRGtipo not in ['DECIFRADO', 'DESIFRADO']:
+                    JMRGbtn_restore = QPushButton('Restaurar Bóveda')
+                    JMRGbtn_restore.setCursor(Qt.CursorShape.PointingHandCursor)
+                    JMRGbtn_restore.setFixedWidth(125)
+                    JMRGbtn_restore.setFixedHeight(26)
+                    JMRGbtn_restore.setStyleSheet(f"\n                        QPushButton {{\n                            background-color: {('#0078d4' if JMRGis_light else '#122838')};\n                            color: {('#ffffff' if JMRGis_light else '#00f2fe')};\n                            border: none;\n                            border-radius: 4px; font-size: 10px; font-weight: bold;\n                        }}\n                        QPushButton:hover {{ background-color: {('#106ebe' if JMRGis_light else '#1b384f')}; }}\n                    ")
+                    JMRGbtn_restore.clicked.connect(lambda JMRG_, JMRGf=JMRGfile_name: self.JMRGrestore_from_vault(JMRGf))
+                    JMRGaction_layout.addWidget(JMRGbtn_restore)
                 else:
-                    lbl_prot = QLabel("Protegido")
-                    lbl_prot.setAlignment(Qt.AlignmentFlag.AlignCenter)
-                    lbl_prot.setStyleSheet(f"color: {'#9ca3af' if is_light else '#3b495e'}; background: transparent; font-size: 10px;")
-                    action_layout.addWidget(lbl_prot)
+                    JMRGlbl_prot = QLabel('Protegido')
+                    JMRGlbl_prot.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                    JMRGlbl_prot.setStyleSheet(f"color: {('#9ca3af' if JMRGis_light else '#3b495e')}; background: transparent; font-size: 10px;")
+                    JMRGaction_layout.addWidget(JMRGlbl_prot)
+                self.JMRGtable.setItem(JMRGrow, 0, JMRGitem_hora)
+                self.JMRGtable.setItem(JMRGrow, 1, JMRGitem_archivo)
+                self.JMRGtable.setItem(JMRGrow, 2, JMRGitem_tipo)
+                self.JMRGtable.setCellWidget(JMRGrow, 3, JMRGlevel_lbl)
+                self.JMRGtable.setCellWidget(JMRGrow, 4, JMRGaction_widget)
+        except Exception as JMRGe:
+            print(f'Error cargando eventos de comportamiento: {JMRGe}')
 
-                self.table.setItem(row, 0, item_hora)
-                self.table.setItem(row, 1, item_archivo)
-                self.table.setItem(row, 2, item_tipo)
-                self.table.setCellWidget(row, 3, level_lbl)
-                self.table.setCellWidget(row, 4, action_widget)
-
-        except Exception as e:
-            print(f"Error cargando eventos de comportamiento: {e}")
-
-    def restore_from_vault(self, file_name, _autor="J.M.R.G"):
-        self.timer.stop()
-
+    def JMRGrestore_from_vault(self, JMRGfile_name):
+        self.JMRGtimer.JMRGstop()
         try:
-            reply = self.show_themed_question(
-                "Restauración de Seguridad",
-                f"¿Deseas restaurar la versión original de '<b>{file_name}</b>' desde la Bóveda de Respaldo?",
-                _autor=_autor
-            )
-
-            if reply == QMessageBox.StandardButton.Yes:
-                success = vault_manager.restore_file(file_name)
-                if success:
-                    database.log_event("INTEGRIDAD", f"{file_name} (Restaurado desde Bóveda)", usuario="Admin", estado="Exitoso")
-                    self.show_themed_message(QMessageBox.Icon.Information, "Restauración Completada", f"El archivo '{file_name}' ha sido restaurado con éxito en su carpeta original.", _autor=_autor)
+            JMRGreply = self.JMRGshow_themed_question('Restauración de Seguridad', f"¿Deseas restaurar la versión original de '<b>{JMRGfile_name}</b>' desde la Bóveda de Respaldo?")
+            if JMRGreply == QMessageBox.StandardButton.Yes:
+                JMRGsuccess = vault_manager.JMRGrestore_file(JMRGfile_name)
+                if JMRGsuccess:
+                    database.JMRGlog_event('INTEGRIDAD', f'{JMRGfile_name} (Restaurado desde Bóveda)', JMRGusuario='Admin', JMRGestado='Exitoso')
+                    self.JMRGshow_themed_message(QMessageBox.Icon.Information, 'Restauración Completada', f"El archivo '{JMRGfile_name}' ha sido restaurado con éxito en su carpeta original.")
                 else:
-                    self.show_themed_message(QMessageBox.Icon.Warning, "Atención", f"No se encontró un respaldo disponible en la Bóveda para '{file_name}'.", _autor=_autor)
-
-        except Exception as e:
-            print(f"Error durante la restauración desde behavior_view: {e}")
-            self.show_themed_message(QMessageBox.Icon.Critical, "Error Inesperado", f"Ocurrió un problema al procesar la restauración:\n{e}", _autor=_autor)
-
+                    self.JMRGshow_themed_message(QMessageBox.Icon.Warning, 'Atención', f"No se encontró un respaldo disponible en la Bóveda para '{JMRGfile_name}'.")
+        except Exception as JMRGe:
+            print(f'Error durante la restauración desde behavior_view: {JMRGe}')
+            self.JMRGshow_themed_message(QMessageBox.Icon.Critical, 'Error Inesperado', f'Ocurrió un problema al procesar la restauración:\n{JMRGe}')
         finally:
-            self.refresh_real_data(_autor=_autor)
-            self.timer.start(1500)
+            self.JMRGrefresh_real_data()
+            self.JMRGtimer.start(1500)
