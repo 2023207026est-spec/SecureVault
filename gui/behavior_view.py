@@ -72,7 +72,7 @@ class WatchdogThread(QThread):
 
     def JMRGstop(self):
         if self.JMRGobserver and self.JMRGobserver.is_alive():
-            self.JMRGobserver.JMRGstop()
+            self.JMRGobserver.stop()
             self.JMRGobserver.join()
         self.quit()
 
@@ -88,7 +88,7 @@ class BehaviorView(QWidget):
         self.JMRGload_folders_from_db()
         self.JMRGtimer = QTimer(self)
         self.JMRGtimer.timeout.connect(lambda: self.JMRGrefresh_real_data())
-        self.JMRGtimer.start(1500)
+        self.JMRGtimer.start(3000)
 
     def JMRGinit_ui(self):
         JMRGroot_layout = QVBoxLayout(self)
@@ -353,7 +353,9 @@ class BehaviorView(QWidget):
         JMRGreply = self.JMRGshow_themed_question('Remover Monitoreo', f'¿Deseas remover de la lista la carpeta:\n<b>{JMRGfolder_path}</b>?\n\n(Se restablecerán los permisos de acceso en el explorador).')
         if JMRGreply == QMessageBox.StandardButton.Yes:
             try:
-                file_protector.unlock_folder_immunologically(JMRGfolder_path)
+                JMRGunlock_fn = getattr(file_protector, 'JMRGunlock_folder_immunologically', getattr(file_protector, 'unlock_folder_immunologically', None))
+                if JMRGunlock_fn:
+                    JMRGunlock_fn(JMRGfolder_path)
             except Exception as JMRGe:
                 print(f'Error removiendo protección inmunológica: {JMRGe}')
             database.JMRGremove_monitored_folder(JMRGfolder_path)
@@ -425,7 +427,9 @@ class BehaviorView(QWidget):
         JMRGevent_type = JMRGdata['type']
         if JMRGevent_type in ['Creación de archivos', 'Modificación de archivos']:
             if os.path.exists(JMRGfilepath):
-                vault_manager.JMRGsave_to_vault_backup(JMRGfilepath)
+                JMRGvault_save_fn = getattr(vault_manager, 'JMRGsave_to_vault_backup', getattr(vault_manager, 'save_to_vault_backup', None))
+                if JMRGvault_save_fn:
+                    JMRGvault_save_fn(JMRGfilepath)
         self.JMRGmodification_timestamps.append(JMRGnow)
         self.JMRGmodification_timestamps = [JMRGt for JMRGt in self.JMRGmodification_timestamps if JMRGnow - JMRGt <= 60]
         JMRGthreshold = self.JMRGslider.value()
@@ -448,12 +452,16 @@ class BehaviorView(QWidget):
             else:
                 JMRGevent_title = 'ALERTA UMBRAL SUPERADO'
             try:
-                webcam_capture.capture_snapshot_async()
+                JMRGwebcam_fn = getattr(webcam_capture, 'JMRGcapture_snapshot_async', getattr(webcam_capture, 'capture_snapshot_async', None))
+                if JMRGwebcam_fn:
+                    JMRGwebcam_fn()
             except Exception as JMRGe:
                 print(f'Error activando captura de webcam: {JMRGe}')
             if self.JMRGchk_auto_block.isChecked():
                 JMRGevent_title = 'BLOQUEO AUTOMÁTICO BÓVEDA'
-                vault_manager.JMRGlock_vault()
+                JMRGvault_lock_fn = getattr(vault_manager, 'JMRGlock_vault', getattr(vault_manager, 'lock_vault', None))
+                if JMRGvault_lock_fn:
+                    JMRGvault_lock_fn()
         else:
             JMRGlevel = 'Advertencia'
             JMRGevent_title = f'MONITOREO: {JMRGevent_type.upper()}'
@@ -530,11 +538,12 @@ class BehaviorView(QWidget):
             print(f'Error cargando eventos de comportamiento: {JMRGe}')
 
     def JMRGrestore_from_vault(self, JMRGfile_name):
-        self.JMRGtimer.JMRGstop()
+        self.JMRGtimer.stop()
         try:
             JMRGreply = self.JMRGshow_themed_question('Restauración de Seguridad', f"¿Deseas restaurar la versión original de '<b>{JMRGfile_name}</b>' desde la Bóveda de Respaldo?")
             if JMRGreply == QMessageBox.StandardButton.Yes:
-                JMRGsuccess = vault_manager.JMRGrestore_file(JMRGfile_name)
+                JMRGrestore_fn = getattr(vault_manager, 'JMRGrestore_file', getattr(vault_manager, 'restore_file', None))
+                JMRGsuccess = JMRGrestore_fn(JMRGfile_name) if JMRGrestore_fn else False
                 if JMRGsuccess:
                     database.JMRGlog_event('INTEGRIDAD', f'{JMRGfile_name} (Restaurado desde Bóveda)', JMRGusuario='Admin', JMRGestado='Exitoso')
                     self.JMRGshow_themed_message(QMessageBox.Icon.Information, 'Restauración Completada', f"El archivo '{JMRGfile_name}' ha sido restaurado con éxito en su carpeta original.")
